@@ -8,6 +8,7 @@ import { Text } from '../../components/ui/Text';
 import { TimePickerRow } from '../../components/ui/TimePickerRow';
 import { ToggleRow } from '../../components/ui/ToggleRow';
 import { RootScreenProps } from '../../navigation/types';
+import { askForBrowserNotifications, browserNotifications, playChime } from '../../services/focus/browserSignal';
 import {
   hasNotificationPermission,
   isNotificationSupported,
@@ -32,6 +33,7 @@ export function NotificationsScreen({ navigation }: Props) {
   const settings = useNotificationSettingsStore();
   const [allowed, setAllowed] = useState(true);
   const [refused, setRefused] = useState(false);
+  const [browser, setBrowser] = useState(browserNotifications);
 
   useEffect(() => {
     const check = () => {
@@ -60,9 +62,30 @@ export function NotificationsScreen({ navigation }: Props) {
       <ScreenHeader title="Reminders" onBack={() => navigation.goBack()} />
 
       {!isNotificationSupported() ? (
-        <Text style={[styles.note, { color: colors.textSecondary }]}>
-          Reminders only work in the phone app, so there is nothing to set up here.
-        </Text>
+        <>
+          <Section title="Focus">
+            <ToggleRow label="When a session ends" description="A short sound in this tab" value={settings.pomodoroChime} onValueChange={(pomodoroChime) => settings.updateSettings({ pomodoroChime })} />
+            <ToggleRow label="When a break ends" value={settings.breakReminders} onValueChange={(breakReminders) => settings.updateSettings({ breakReminders })} />
+          </Section>
+          <View style={styles.browser}>
+            <Button title="Hear the sound" variant="secondary" onPress={playChime} />
+            {browser === 'default' && (
+              <Button
+                title="Also show a notification"
+                variant="secondary"
+                onPress={() => void askForBrowserNotifications().then(setBrowser)}
+              />
+            )}
+          </View>
+          <Text style={[styles.note, { color: colors.textSecondary }]}>
+            {browser === 'granted'
+              ? 'Your browser also shows a notification when time is up. '
+              : browser === 'denied'
+                ? "Notifications from this site are blocked in your browser's settings. "
+                : ''}
+            Keep this tab open while you focus. Reminders for deadlines and habits need the phone app.
+          </Text>
+        </>
       ) : (
         <>
           {!allowed && (
@@ -113,6 +136,7 @@ export function NotificationsScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
+  browser: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, marginVertical: SPACE.lg },
   permission: { gap: SPACE.md, marginBottom: SPACE.lg },
   note: { fontSize: TYPE.body, lineHeight: 22 },
 });

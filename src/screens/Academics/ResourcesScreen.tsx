@@ -173,7 +173,7 @@ export function ResourcesScreen({ navigation }: Props) {
           )}
           {Platform.OS === 'web' && (
             <Text style={[styles.note, styles.webNote, { color: colors.textSecondary }]}>
-              In the browser, PDFs and images only last until you close or reload this page. Links are kept.
+              PDFs and images are kept in this browser, on this device only.
             </Text>
           )}
         </View>

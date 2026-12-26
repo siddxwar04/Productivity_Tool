@@ -165,7 +165,11 @@ export function PomodoroScreen({ navigation }: Props) {
       : null;
 
   const clock = formatClock(leftMs);
-  const pageTitle = idle ? 'Focus session' : `${clock} ${isWork ? label || 'Focus' : 'Break'}`;
+  const pageTitle = justFinished
+    ? `Done: ${justFinished.label || 'focus session'}`
+    : idle
+      ? 'Focus session'
+      : `${clock} ${isWork ? label || 'Focus' : 'Break'}`;
   useEffect(() => {
     if (Platform.OS === 'web') navigation.setOptions({ title: pageTitle });
   }, [navigation, pageTitle]);

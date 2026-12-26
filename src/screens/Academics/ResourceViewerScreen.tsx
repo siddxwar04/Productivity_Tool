@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Platform, Share, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Sharing from 'expo-sharing';
@@ -7,7 +7,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { IconButton } from '../../components/ui/IconButton';
 import { Text } from '../../components/ui/Text';
 import { RootScreenProps } from '../../navigation/types';
-import { currentFileUri } from '../../services/resourceFiles';
+import { openSavedFile } from '../../services/resourceFiles';
 import { useTheme } from '../../theme/ThemeContext';
 import { SPACE, TYPE } from '../../theme/tokens';
 import { Alert } from '../../utils/alert';
@@ -19,8 +19,27 @@ const isWeb = Platform.OS === 'web';
 export function ResourceViewerScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
   const { title, type } = route.params;
-  const localUri = currentFileUri(route.params.localUri);
+  const saved = route.params.localUri;
+  const [localUri, setLocalUri] = useState('');
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
+
+  useEffect(() => {
+    let release = () => {};
+    let left = false;
+    openSavedFile(saved)
+      .then((file) => {
+        if (left) file.release();
+        else {
+          release = file.release;
+          setLocalUri(file.uri);
+        }
+      })
+      .catch(() => setStatus('failed'));
+    return () => {
+      left = true;
+      release();
+    };
+  }, [saved]);
   const needsPdfApp = type === 'pdf' && Platform.OS === 'android';
 
   const markReady = () => setStatus((s) => (s === 'failed' ? s : 'ready'));
@@ -77,7 +96,7 @@ export function ResourceViewerScreen({ navigation, route }: Props) {
             title="This file could not be opened"
             body={
               isWeb
-                ? 'The browser only keeps PDFs and images until the page is closed or reloaded. Delete this one from Resources and add it again.'
+                ? 'This file is no longer in this browser. Delete it from Resources and add it again.'
                 : 'It may no longer be on this device. If trying again does not help, delete it from Resources and add it again.'
             }
             action={
@@ -89,7 +108,7 @@ export function ResourceViewerScreen({ navigation, route }: Props) {
         </View>
       ) : (
         <View style={styles.flex}>
-          {type === 'image' ? (
+          {!localUri ? null : type === 'image' ? (
             <Image
               source={{ uri: localUri }}
               accessibilityLabel={title}

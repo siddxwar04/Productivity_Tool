@@ -14,7 +14,8 @@ const TIMEOUT_MS = 5000;
 /** Gives the open app time to announce the end itself and cancel this copy. */
 export const ALERT_GRACE_MS = 1500;
 
-function endMessage(phase: PomodoroPhase): { title: string; body: string } | null {
+/** What to say when this phase ends, or null if the person turned that alert off. */
+export function endMessage(phase: PomodoroPhase): { title: string; body: string } | null {
   const { pomodoroChime, breakReminders } = useNotificationSettingsStore.getState();
   if (phase === 'work') {
     return pomodoroChime

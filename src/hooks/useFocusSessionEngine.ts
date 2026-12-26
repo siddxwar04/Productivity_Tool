@@ -7,14 +7,18 @@ import { useRewardsStore } from '../stores/rewardsStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useUserProfileStore } from '../stores/userProfileStore';
 import { useNotificationSettingsStore } from '../stores/notificationSettingsStore';
-import { ALERT_GRACE_MS, announcePhaseEnd } from '../services/focus/focusAlerts';
+import { signalInBrowser } from '../services/focus/browserSignal';
+import { ALERT_GRACE_MS, announcePhaseEnd, endMessage } from '../services/focus/focusAlerts';
 import { PomodoroPhase } from '../types';
 import { whenHydrated } from '../utils/hydration';
+import { setSteadyTimeout } from '../utils/steadyTimeout';
 
 const SESSION_KEY = 'nexara-focus-session';
 /** Browsers can stop timers while the computer sleeps, so the clock is re-checked this often. */
 const MAX_WAIT_MS = 5000;
 const LOAD_WAIT_MS = 4000;
+/** A browser has no system alert to fall back on, so a late signal still beats none. */
+const WEB_SIGNAL_LIMIT_MS = 2 * 60_000;
 
 /** On web, another tab may already have finished or cancelled this session. */
 function handledInAnotherTab(endsAt: number): boolean {
@@ -28,8 +32,12 @@ function handledInAnotherTab(endsAt: number): boolean {
 }
 
 function signalPhaseEnd(phase: PomodoroPhase): void {
+  if (Platform.OS === 'web') {
+    const message = endMessage(phase);
+    if (message) signalInBrowser(message.title, message.body);
+    return;
+  }
   void announcePhaseEnd(phase);
-  if (Platform.OS === 'web') return;
   Vibration.vibrate(400);
   void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 }
@@ -42,13 +50,13 @@ export function useFocusSessionEngine(): void {
   useEffect(() => {
     let stopped = false;
     let ready = false;
-    let timeout: ReturnType<typeof setTimeout> | undefined;
+    let cancelTimeout = () => {};
 
     const arm = (minWait = 0) => {
-      clearTimeout(timeout);
+      cancelTimeout();
       const { status, endsAt } = useFocusSessionStore.getState().timer;
       if (!ready || status !== 'running' || endsAt === null) return;
-      timeout = setTimeout(
+      cancelTimeout = setSteadyTimeout(
         () => {
           if (Date.now() >= endsAt && handledInAnotherTab(endsAt)) {
             void useFocusSessionStore.persist.rehydrate();
@@ -57,7 +65,8 @@ export function useFocusSessionEngine(): void {
           const ended = useFocusSessionStore.getState().settle();
           if (ended) {
             // Later than this, the system has already shown its own alert.
-            if (Date.now() - endsAt < ALERT_GRACE_MS) signalPhaseEnd(ended);
+            const limit = Platform.OS === 'web' ? WEB_SIGNAL_LIMIT_MS : ALERT_GRACE_MS;
+            if (Date.now() - endsAt < limit) signalPhaseEnd(ended);
           } else if (Date.now() >= endsAt) {
             // The saved totals couldn't be read, so the session can't be counted yet.
             arm(MAX_WAIT_MS);
@@ -102,7 +111,7 @@ export function useFocusSessionEngine(): void {
 
     return () => {
       stopped = true;
-      clearTimeout(timeout);
+      cancelTimeout();
       clearTimeout(loadTimeout);
       unsubscribe();
       appState.remove();

@@ -1,6 +1,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
 import { generateId } from '../utils/helpers';
+import { BROWSER_FILE, deleteAllBrowserFiles, deleteBrowserFile, keepBrowserFile, openBrowserFile } from './browserFiles';
 import { EXPORT_FILES } from './saveTextFile';
 
 // documentDirectory is null on web — guard every FileSystem call
@@ -42,6 +43,10 @@ export async function saveProfilePhoto(uri: string): Promise<string> {
 
 /** Everything Nexara has written outside its settings: added files, the photo and past exports. */
 export async function deleteStoredFiles(): Promise<void> {
+  if (Platform.OS === 'web') {
+    await deleteAllBrowserFiles();
+    return;
+  }
   const { cacheDirectory } = FileSystem;
   const exported = cacheDirectory ? EXPORT_FILES.map((name) => `${cacheDirectory}${name}`) : [];
   await Promise.all(
@@ -65,11 +70,12 @@ function extensionFromUri(uri: string, fallback: string) {
 }
 
 export async function saveResourceFile(sourceUri: string, kind: 'pdf' | 'image'): Promise<string> {
-  // expo-file-system is unsupported on web — use the picker URI directly.
-  // Blob/data URIs work in-session but don't survive a page reload.
-  if (!RESOURCES_DIR) {
-    return sourceUri;
+  if (Platform.OS === 'web') {
+    // The picker's link dies with the page, so the file itself is kept.
+    const file = await (await fetch(sourceUri)).blob();
+    return keepBrowserFile(generateId(), file);
   }
+  if (!RESOURCES_DIR) return sourceUri;
   await ensureDir();
   const ext = kind === 'pdf' ? 'pdf' : extensionFromUri(sourceUri, 'jpg');
   const dest = `${RESOURCES_DIR}${generateId()}.${ext}`;
@@ -78,12 +84,26 @@ export async function saveResourceFile(sourceUri: string, kind: 'pdf' | 'image')
 }
 
 export async function deleteResourceFile(localUri?: string) {
-  if (!localUri || !RESOURCES_DIR) return;
+  if (!localUri) return;
   try {
+    if (localUri.startsWith(BROWSER_FILE)) {
+      await deleteBrowserFile(localUri);
+      return;
+    }
+    if (!RESOURCES_DIR) return;
     await FileSystem.deleteAsync(currentFileUri(localUri), { idempotent: true });
   } catch {
     // ignore missing files
   }
+}
+
+/** Turns a saved address into one that can be shown now. `release` frees it afterwards. */
+export async function openSavedFile(saved: string): Promise<{ uri: string; release: () => void }> {
+  if (saved.startsWith(BROWSER_FILE)) {
+    const uri = await openBrowserFile(saved);
+    return { uri, release: () => URL.revokeObjectURL(uri) };
+  }
+  return { uri: currentFileUri(saved), release: () => {} };
 }
 
 export function fileNameFromUri(uri: string) {
