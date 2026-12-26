@@ -1,12 +1,12 @@
 ﻿import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as FileSystem from 'expo-file-system/legacy';
-import * as Sharing from 'expo-sharing';
+import { saveTextFile } from './saveTextFile';
 import { useUserProfileStore } from '../stores/userProfileStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useNotificationSettingsStore } from '../stores/notificationSettingsStore';
 import { useHabitsStore } from '../stores/habitsStore';
 import { useDeadlinesStore } from '../stores/deadlinesStore';
-import { useStreakStore } from '../stores/streakStore';
+import { useExamStore } from '../stores/examStore';
+import { useFocusSessionStore } from '../stores/focusSessionStore';
 import { useAnalyticsStore } from '../stores/analyticsStore';
 import { useRewardsStore } from '../stores/rewardsStore';
 import { useNotesStore } from '../stores/notesStore';
@@ -22,7 +22,7 @@ import { useArticleStore } from '../stores/articleStore';
 
 const STORAGE_KEYS = [
   'nexara-user-profile', 'nexara-settings', 'nexara-notifications',
-  'nexara-habits', 'nexara-deadlines', 'nexara-streak', 'nexara-analytics',
+  'nexara-habits', 'nexara-deadlines', 'nexara-streak', 'nexara-exams', 'nexara-focus-session', 'nexara-analytics',
   'nexara-rewards', 'nexara-notes', 'nexara-flashcards', 'nexara-grades',
   'nexara-planner', 'nexara-mood', 'nexara-sleep', 'nexara-resources',
   'nexara-groups', 'nexara-peers', 'article-store',
@@ -36,7 +36,7 @@ export async function exportAllData(): Promise<void> {
     notifications: useNotificationSettingsStore.getState(),
     habits: useHabitsStore.getState(),
     deadlines: useDeadlinesStore.getState(),
-    streak: useStreakStore.getState(),
+    exams: useExamStore.getState().exams,
     analytics: useAnalyticsStore.getState(),
     rewards: useRewardsStore.getState(),
     notes: useNotesStore.getState(),
@@ -51,22 +51,19 @@ export async function exportAllData(): Promise<void> {
   };
 
   const json = JSON.stringify(data, null, 2);
-  const path = `${FileSystem.cacheDirectory ?? FileSystem.documentDirectory}nexara-export.json`;
-  await FileSystem.writeAsStringAsync(path, json);
-
-  if (await Sharing.isAvailableAsync()) {
-    await Sharing.shareAsync(path, { mimeType: 'application/json', dialogTitle: 'Export Nexara Data' });
-  }
+  await saveTextFile('nexara-export.json', json, 'application/json', 'Export Nexara Data');
 }
 
 export async function clearAllData(): Promise<void> {
+  useFocusSessionStore.getState().reset();
+  useFocusSessionStore.setState({ completedToday: 0, completedDate: '' });
+  await useExamStore.getState().resetExams();
   await Promise.all(STORAGE_KEYS.map((key) => AsyncStorage.removeItem(key)));
   useUserProfileStore.getState().resetProfile();
   useSettingsStore.getState().resetSettings();
   useNotificationSettingsStore.getState().resetNotifications();
   useHabitsStore.getState().resetHabits();
   useDeadlinesStore.getState().resetDeadlines();
-  useStreakStore.getState().resetStreak();
   useAnalyticsStore.getState().resetAnalytics();
   useRewardsStore.getState().resetRewards();
   useNotesStore.getState().resetNotes();

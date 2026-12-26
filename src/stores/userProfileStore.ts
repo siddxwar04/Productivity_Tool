@@ -67,22 +67,15 @@ function fixGpaScale(profile: PersistedProfile): PersistedProfile {
   return profile;
 }
 
-/** Fix onboarding bug that set name to first word of course (e.g. "computer"). */
-function fixLegacyProfile(profile: PersistedProfile): PersistedProfile {
-  const courseFirst = profile.course.trim().split(/\s+/)[0]?.toLowerCase() ?? '';
-  const nameLower = profile.displayName.trim().toLowerCase();
-  const next = { ...profile };
-
-  if (nameLower === 'computer' || (courseFirst && nameLower === courseFirst)) {
-    next.displayName = 'Siddesh';
-  }
-  if (next.university.trim().toLowerCase() === 'presidency university') {
-    next.university = 'Presidency University';
-  }
-  if (next.course.trim().toLowerCase() === 'computer networks') {
-    next.course = 'Computer Science and Engineering';
-  }
-  return next;
+/** Fills in anything missing, so an incomplete save can't stop the app from opening. */
+function withDefaults(persisted: unknown): PersistedProfile {
+  const saved = (persisted ?? {}) as Partial<PersistedProfile>;
+  return {
+    ...initialProfile,
+    ...saved,
+    subjects: Array.isArray(saved.subjects) ? saved.subjects : [],
+    goals: { ...defaultGoals, ...saved.goals },
+  };
 }
 
 export const useUserProfileStore = create<UserProfileState>()(
@@ -113,29 +106,7 @@ export const useUserProfileStore = create<UserProfileState>()(
           subjectCount: validSubjects.length,
         });
       },
-      replayOnboarding: () => {
-        set({ onboardingComplete: false });
-        // Ensure persisted storage updates immediately (web localStorage / native AsyncStorage)
-        void AsyncStorage.getItem('nexara-user-profile').then((raw) => {
-          if (!raw) {
-            void AsyncStorage.setItem(
-              'nexara-user-profile',
-              JSON.stringify({ state: { ...initialProfile, onboardingComplete: false }, version: 2 }),
-            );
-            return;
-          }
-          try {
-            const parsed = JSON.parse(raw) as { state?: PersistedProfile; version?: number };
-            const state = { ...(parsed.state ?? {}), onboardingComplete: false };
-            void AsyncStorage.setItem(
-              'nexara-user-profile',
-              JSON.stringify({ ...parsed, state, version: parsed.version ?? 2 }),
-            );
-          } catch {
-            // ignore corrupt storage
-          }
-        });
-      },
+      replayOnboarding: () => set({ onboardingComplete: false }),
       addXp: (amount) => {
         const state = get();
         let newXp = state.xp + amount;
@@ -165,47 +136,14 @@ export const useUserProfileStore = create<UserProfileState>()(
       version: 3,
       storage: createJSONStorage(() => AsyncStorage),
       migrate: (persisted, version) => {
-        const base = (persisted ?? {}) as PersistedProfile;
-        const withLegacy = version < 2
-          ? fixLegacyProfile({ ...initialProfile, ...base })
-          : fixLegacyProfile(base);
-        return version < 3 ? fixGpaScale(withLegacy) : withLegacy;
+        const profile = withDefaults(persisted);
+        return version < 3 ? fixGpaScale(profile) : profile;
       },
-      merge: (persisted, current) => ({
-        ...current,
-        ...fixGpaScale(fixLegacyProfile({
-          ...initialProfile,
-          ...(persisted as PersistedProfile),
-        })),
-      }),
-      onRehydrateStorage: () => (state) => {
-        if (state) {
-          const fixed = fixGpaScale(fixLegacyProfile({
-            displayName: state.displayName,
-            university: state.university,
-            course: state.course,
-            subjectCount: state.subjectCount,
-            avatarUri: state.avatarUri,
-            subjects: state.subjects,
-            goals: state.goals,
-            onboardingComplete: state.onboardingComplete,
-            level: state.level,
-            xp: state.xp,
-          }));
-          if (
-            fixed.displayName !== state.displayName
-            || fixed.university !== state.university
-            || fixed.course !== state.course
-          ) {
-            state.setDisplayName(fixed.displayName);
-            state.setUniversity(fixed.university);
-            state.setCourse(fixed.course);
-          }
-          if (fixed.goals.targetGpa !== state.goals.targetGpa) {
-            state.setGoals(fixed.goals);
-          }
-        }
-        state?.setHydrated(true);
+      merge: (persisted, current) => ({ ...current, ...withDefaults(persisted) }),
+      onRehydrateStorage: () => (_state, error) => {
+        if (error) console.error('[userProfileStore] saved profile could not be read:', error);
+        // Runs before the store constant is assigned if storage answers synchronously.
+        queueMicrotask(() => useUserProfileStore.getState().setHydrated(true));
       },
       partialize: (state) => ({
         displayName: state.displayName,

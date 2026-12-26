@@ -9,7 +9,8 @@ import {
   ReviewRating,
   XP_BY_RATING,
 } from '../types/flashcard';
-import { generateId } from '../utils/helpers';
+import { generateId, todayKey } from '../utils/helpers';
+import { shiftDateKey } from '../utils/dates';
 import { useAnalyticsStore } from './analyticsStore';
 import { useUserProfileStore } from './userProfileStore';
 import { triggerReward } from '../services/rewardsService';
@@ -52,20 +53,13 @@ const seedCards: Flashcard[] = [
   { id: 'c3', deckId: 'deck2', front: 'Hello', back: 'Hola', ease: 2.5, repetitions: 0, interval: 0 },
 ];
 
-function todayKey(): string {
-  return new Date().toISOString().split('T')[0];
-}
-
 function updateDailyStreak(gamification: FlashcardGamification): FlashcardGamification {
   const today = todayKey();
   if (gamification.lastStudyDate === today) {
     return gamification;
   }
 
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  const yesterdayKey = yesterday.toISOString().split('T')[0];
-  const continued = gamification.lastStudyDate === yesterdayKey;
+  const continued = gamification.lastStudyDate === shiftDateKey(today, -1);
 
   return {
     ...gamification,

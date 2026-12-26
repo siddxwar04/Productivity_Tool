@@ -1,3 +1,4 @@
+import { dateKey, shiftDateKey } from './dates';
 import { MoodEntry } from '../types';
 
 export type MoodLevel = MoodEntry['mood'];
@@ -26,17 +27,12 @@ export const MOOD_ACCENT_COLORS: Record<MoodLevel, string> = {
   5: '#00B894',
 };
 
-export function formatMoodRelativeDate(dateKey: string): string {
-  const today = new Date();
-  const todayKey = today.toISOString().split('T')[0];
-  const yesterday = new Date(today);
-  yesterday.setDate(yesterday.getDate() - 1);
-  const yesterdayKey = yesterday.toISOString().split('T')[0];
+export function formatMoodRelativeDate(day: string): string {
+  const today = dateKey();
+  if (day === today) return 'Today';
+  if (day === shiftDateKey(today, -1)) return 'Yesterday';
 
-  if (dateKey === todayKey) return 'Today';
-  if (dateKey === yesterdayKey) return 'Yesterday';
-
-  const d = new Date(`${dateKey}T12:00:00`);
+  const d = new Date(`${day}T12:00:00`);
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 

@@ -1,7 +1,8 @@
 import React, { useMemo, useRef } from 'react';
 import {
-  View, Text, TouchableOpacity, Image, StyleSheet, Alert,
+  View, Text, TouchableOpacity, Image, StyleSheet,
 } from 'react-native';
+import { Alert } from '../../utils/alert';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
@@ -12,7 +13,7 @@ import { Card } from '../../components/ui/Card';
 import { ProgressBar } from '../../components/ui/ProgressBar';
 import { useUserProfileStore } from '../../stores/userProfileStore';
 import { useAnalyticsStore } from '../../stores/analyticsStore';
-import { useStreakStore } from '../../stores/streakStore';
+import { useStreak } from '../../hooks/useStreak';
 import { useRewardsStore } from '../../stores/rewardsStore';
 import { getInitials } from '../../utils/helpers';
 import { getLevelTitle, MILESTONES } from '../../constants/milestones';
@@ -43,7 +44,7 @@ export function ProfileScreen({ navigation }: Props) {
 
   const totalStudyHours = useAnalyticsStore((s) => s.totalStudyHours);
   const totalPomodoros = useAnalyticsStore((s) => s.totalPomodoros);
-  const longestStreak = useStreakStore((s) => s.longest);
+  const { longest: longestStreak } = useStreak();
   const unlockedMilestoneIds = useRewardsStore((s) => s.unlockedMilestoneIds);
   const milestones = useMemo(
     () =>

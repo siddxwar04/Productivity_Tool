@@ -30,6 +30,8 @@ export interface Habit {
   completedToday: number;
   color: string;
   streak: number;
+  /** Day key of the last day the target was met. */
+  lastCompletedDate?: string;
 }
 
 export interface Deadline {
@@ -49,12 +51,6 @@ export interface Milestone {
   icon: string;
   xpReward: number;
   unlockedAt?: string;
-}
-
-export interface StreakData {
-  current: number;
-  longest: number;
-  lastCompletedDate: string;
 }
 
 export interface Note {

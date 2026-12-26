@@ -1,3 +1,5 @@
+import { dateKey } from './dates';
+
 export function generateId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
@@ -37,8 +39,9 @@ export function formatStudyTime(minutes: number): string {
 }
 
 export function todayKey(): string {
-  return new Date().toISOString().split('T')[0];
+  return dateKey();
 }
+
 export function getInitials(name: string): string {
   return name
     .split(' ')

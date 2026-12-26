@@ -78,6 +78,7 @@ interface ExamState {
   addExam: (exam: Omit<Exam, 'id' | 'createdAt'>) => Promise<void>;
   updateExam: (id: string, updates: Partial<Exam>) => Promise<void>;
   deleteExam: (id: string) => Promise<void>;
+  resetExams: () => Promise<void>;
   getUpcomingExams: () => Exam[];
   getNextExam: () => Exam | null;
   scheduleNotificationsForExam: (exam: Exam) => Promise<void>;
@@ -205,6 +206,11 @@ export const useExamStore = create<ExamState>()(
         set((state) => ({
           exams: state.exams.filter((exam) => exam.id !== id),
         }));
+      },
+
+      resetExams: async () => {
+        await Promise.all(Object.keys(get().notificationIds).map(get().cancelNotificationsForExam));
+        set({ exams: [], notificationIds: {} });
       },
     }),
     {

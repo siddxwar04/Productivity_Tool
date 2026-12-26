@@ -6,6 +6,8 @@ import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { Button } from '../../components/ui/Button';
 import { MeditationFigure } from '../../components/ui/MeditationFigure';
+import { useCountdown } from '../../hooks/useCountdown';
+import { formatClock } from '../../services/focus/focusTimer';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { WellnessStackParamList } from '../../navigation/types';
 import { SCREEN_TITLE } from '../../utils/typography';
@@ -15,21 +17,28 @@ type Props = NativeStackScreenProps<WellnessStackParamList, 'Breaks'>;
 export function BreaksScreen({ navigation }: Props) {
   const { colors } = useTheme();
   const shortBreak = useSettingsStore((s) => s.pomodoro.shortBreak);
-  const [seconds, setSeconds] = useState(shortBreak * 60);
-  const [running, setRunning] = useState(false);
+  const fullMs = shortBreak * 60_000;
+  const [pausedMs, setPausedMs] = useState<number | null>(null);
+  const [endsAt, setEndsAt] = useState<number | null>(null);
+  const running = endsAt !== null;
+  const counting = useCountdown(endsAt);
+  const leftMs = running ? counting : (pausedMs ?? fullMs);
 
   useEffect(() => {
-    if (!running) return;
-    const t = setInterval(() => {
-      setSeconds((s) => {
-        if (s <= 1) { setRunning(false); return shortBreak * 60; }
-        return s - 1;
-      });
-    }, 1000);
-    return () => clearInterval(t);
-  }, [running, shortBreak]);
+    if (running && leftMs === 0) {
+      setEndsAt(null);
+      setPausedMs(null);
+    }
+  }, [running, leftMs]);
 
-  const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  const toggle = () => {
+    if (running) {
+      setPausedMs(leftMs);
+      setEndsAt(null);
+    } else {
+      setEndsAt(Date.now() + leftMs);
+    }
+  };
 
   return (
     <ScreenWrapper scroll={false}>
@@ -37,9 +46,9 @@ export function BreaksScreen({ navigation }: Props) {
       <View style={styles.center}>
         <MeditationFigure />
         <Text style={[styles.title, { color: colors.text }]}>Take a break</Text>
-        <Text style={[styles.timer, { color: colors.success }]}>{fmt(seconds)}</Text>
+        <Text style={[styles.timer, { color: colors.success }]}>{formatClock(leftMs)}</Text>
         <Text style={[styles.tip, { color: colors.textSecondary }]}>Stand up, stretch, hydrate, and rest your eyes.</Text>
-        <Button title={running ? 'Pause' : 'Start break timer'} onPress={() => setRunning(!running)} style={styles.btn} />
+        <Button title={running ? 'Pause' : 'Start break timer'} onPress={toggle} style={styles.btn} />
       </View>
     </ScreenWrapper>
   );

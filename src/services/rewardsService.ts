@@ -1,113 +1,96 @@
 import { useUserProfileStore } from '../stores/userProfileStore';
 import { useRewardsStore } from '../stores/rewardsStore';
 import { useAnalyticsStore } from '../stores/analyticsStore';
-import { useStreakStore } from '../stores/streakStore';
-import * as Notifications from 'expo-notifications';
 import { useNotificationSettingsStore } from '../stores/notificationSettingsStore';
+import { MILESTONES } from '../constants/milestones';
+import { dateKey } from '../utils/dates';
+import { computeStreak } from '../utils/streak';
+import { notifyNow } from './notifications/support';
+
+const POMODORO_XP = 10;
 
 export type RewardEvent =
-  | 'pomodoro_complete'
   | 'habit_streak_7'
   | 'study_10_hours'
   | 'study_50_hours'
   | 'flashcard_100'
   | 'join_group'
   | 'gpa_goal_set'
-  | 'level_5'
   | 'night_study'
   | 'early_study';
 
-const EVENT_XP: Record<RewardEvent, number> = {
-  pomodoro_complete: 10,
-  habit_streak_7: 75,
-  study_10_hours: 50,
-  study_50_hours: 200,
-  flashcard_100: 80,
-  join_group: 60,
-  gpa_goal_set: 30,
-  level_5: 150,
-  night_study: 40,
-  early_study: 40,
-};
-
-const EVENT_MILESTONE: Partial<Record<RewardEvent, string>> = {
-  pomodoro_complete: 'first_pomodoro',
+const EVENT_MILESTONE: Record<RewardEvent, string> = {
   habit_streak_7: 'first_habit',
   study_10_hours: 'ten_hours',
   study_50_hours: 'fifty_hours',
   flashcard_100: 'flashcard_pro',
   join_group: 'social_butterfly',
   gpa_goal_set: 'gpa_goal',
-  level_5: 'level_five',
   night_study: 'night_owl',
   early_study: 'early_bird',
 };
 
-import { todayKey } from '../utils/helpers';
-
-export function recordStudyActivity(minutes: number): void {
-  const analytics = useAnalyticsStore.getState();
-  const streak = useStreakStore.getState();
-  const today = todayKey();
-
-  analytics.addStudyMinutes(minutes);
-
-  if (streak.lastCompletedDate !== today) {
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    const yesterdayKey = yesterday.toISOString().split('T')[0];
-    const continued = streak.lastCompletedDate === yesterdayKey;
-    const newCurrent = continued ? streak.current + 1 : 1;
-    useStreakStore.setState({
-      current: newCurrent,
-      longest: Math.max(streak.longest, newCurrent),
-      lastCompletedDate: today,
-    });
-    if (newCurrent >= 7) triggerReward('habit_streak_7');
-    if (newCurrent >= 7) unlockMilestone('week_streak');
-    if (newCurrent >= 30) unlockMilestone('month_streak');
-  }
-
-  const hours = useAnalyticsStore.getState().totalStudyHours;
-  if (hours >= 10) triggerReward('study_10_hours');
-  if (hours >= 50) triggerReward('study_50_hours');
-
-  const hour = new Date().getHours();
-  if (hour >= 22) triggerReward('night_study');
-  if (hour < 7) triggerReward('early_study');
-}
-
+/** Awards the event's milestone. Repeating the event does nothing. */
 export function triggerReward(event: RewardEvent): void {
-  const milestoneId = EVENT_MILESTONE[event];
-  useUserProfileStore.getState().addXp(EVENT_XP[event]);
-  if (milestoneId) unlockMilestone(milestoneId);
+  unlockMilestone(EVENT_MILESTONE[event]);
 }
 
 export function unlockMilestone(id: string): void {
   const rewards = useRewardsStore.getState();
   if (rewards.unlockedMilestoneIds.includes(id)) return;
+  const milestone = MILESTONES.find((m) => m.id === id);
+  if (!milestone) return;
+
   rewards.unlockMilestone(id);
-  const milestone = rewards.getMilestones().find((m) => m.id === id);
-  if (milestone) useUserProfileStore.getState().addXp(milestone.xpReward);
-
-  const settings = useNotificationSettingsStore.getState();
-  if (settings.milestoneUnlocked) {
-    Notifications.scheduleNotificationAsync({
-      content: {
-        title: 'Milestone unlocked!',
-        body: `${milestone?.icon ?? '🏆'} ${milestone?.title ?? 'Achievement'}`,
-        sound: true,
-      },
-      trigger: null,
-    });
+  if (useNotificationSettingsStore.getState().milestoneUnlocked) {
+    void notifyNow('Milestone unlocked!', `${milestone.icon} ${milestone.title}`);
   }
-
-  const level = useUserProfileStore.getState().level;
-  if (level >= 5) triggerReward('level_5');
+  grantXp(milestone.xpReward);
 }
 
-export function onPomodoroComplete(workMinutes = 25): void {
+function grantXp(amount: number): void {
+  useUserProfileStore.getState().addXp(amount);
+  if (useUserProfileStore.getState().level >= 5) unlockMilestone('level_five');
+}
+
+export function recordStudyActivity(minutes: number, endedAt = Date.now()): void {
+  useAnalyticsStore.getState().addStudyMinutes(minutes, endedAt);
+
+  const { dailyHistory, totalStudyHours } = useAnalyticsStore.getState();
+  const streak = computeStreak(dailyHistory, dateKey(endedAt)).current;
+  if (streak >= 7) unlockMilestone('week_streak');
+  if (streak >= 30) unlockMilestone('month_streak');
+
+  if (totalStudyHours >= 10) triggerReward('study_10_hours');
+  if (totalStudyHours >= 50) triggerReward('study_50_hours');
+
+  const hour = new Date(endedAt).getHours();
+  if (hour >= 22) triggerReward('night_study');
+  if (hour < 7) triggerReward('early_study');
+}
+
+export function onPomodoroComplete(workMinutes: number, endedAt = Date.now()): void {
   useAnalyticsStore.getState().recordPomodoro(workMinutes);
-  recordStudyActivity(workMinutes);
-  triggerReward('pomodoro_complete');
+  recordStudyActivity(workMinutes, endedAt);
+  unlockMilestone('first_pomodoro');
+  grantXp(POMODORO_XP);
+}
+
+/**
+ * Older versions gave everyone three milestones on day one. Removes the ones the
+ * saved data shows were never earned. Safe to run on every start.
+ */
+export function removeUnearnedMilestones(): void {
+  const { totalPomodoros, totalStudyHours } = useAnalyticsStore.getState();
+  const { onboardingComplete } = useUserProfileStore.getState();
+  const unearned = new Set<string>();
+  if (totalPomodoros === 0) unearned.add('first_pomodoro');
+  if (totalStudyHours < 10) unearned.add('ten_hours');
+  if (!onboardingComplete) unearned.add('gpa_goal');
+
+  const { unlockedMilestoneIds } = useRewardsStore.getState();
+  if (!unlockedMilestoneIds.some((id) => unearned.has(id))) return;
+  useRewardsStore.setState({
+    unlockedMilestoneIds: unlockedMilestoneIds.filter((id) => !unearned.has(id)),
+  });
 }

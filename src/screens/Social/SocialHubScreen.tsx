@@ -5,8 +5,8 @@ import {
   StyleSheet,
   TouchableOpacity,
   TextInput,
-  Alert,
 } from 'react-native';
+import { Alert } from '../../utils/alert';
 import { Ionicons } from '@expo/vector-icons';
 import {
   CompositeNavigationProp,
@@ -23,7 +23,7 @@ import { PeerRow } from '../../components/social/PeerRow';
 import { StreakCard } from '../../components/social/StreakCard';
 import { usePeersStore } from '../../stores/peersStore';
 import { useGroupsStore } from '../../stores/groupsStore';
-import { useStreakStore } from '../../stores/streakStore';
+import { useStreak } from '../../hooks/useStreak';
 import { MOCK_ACTIVITIES, MOCK_ONLINE_PEERS, avatarColorFor } from '../../data/socialMockData';
 import { SocialTab } from '../../types/social';
 import { MainTabParamList, RootStackParamList, SocialStackParamList } from '../../navigation/types';
@@ -59,7 +59,7 @@ export function SocialHubScreen({ navigation: stackNav }: Props) {
   const joinGroup = useGroupsStore((s) => s.joinGroup);
   const leaveGroup = useGroupsStore((s) => s.leaveGroup);
   const togglePartner = usePeersStore((s) => s.togglePartner);
-  const currentStreak = useStreakStore((s) => s.current);
+  const { current: currentStreak } = useStreak();
 
   const [activeTab, setActiveTab] = useState<SocialTab>('overview');
   const [search, setSearch] = useState('');

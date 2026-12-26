@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, Alert, StyleSheet, Linking,
+  View, Text, TextInput, TouchableOpacity, StyleSheet, Linking,
 } from 'react-native';
+import { Alert } from '../../utils/alert';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -177,7 +178,7 @@ export function SettingsScreen({ navigation }: Props) {
           ))}
         </View>
 
-        <Text style={[styles.label, { color: colors.textSecondary, marginTop: 16 }]}>Focus mode blocked apps</Text>
+        <Text style={[styles.label, { color: colors.textSecondary, marginTop: 16 }]}>Apps to avoid while focusing (reminder only)</Text>
         <View style={styles.appsList}>
           {focusModeApps.map((app) => (
             <View key={app} style={[styles.appChip, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border, borderWidth: 1 }]}>

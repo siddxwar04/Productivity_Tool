@@ -6,16 +6,14 @@ import { useTheme } from '../../theme/ThemeContext';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { Card } from '../../components/ui/Card';
-import { useStreakStore } from '../../stores/streakStore';
+import { useStreak } from '../../hooks/useStreak';
 import { GoalsStackParamList } from '../../navigation/types';
 
 type Props = NativeStackScreenProps<GoalsStackParamList, 'Streaks'>;
 
 export function StreaksScreen({ navigation }: Props) {
   const { colors } = useTheme();
-  const current = useStreakStore((s) => s.current);
-  const longest = useStreakStore((s) => s.longest);
-  const lastDate = useStreakStore((s) => s.lastCompletedDate);
+  const { current, longest, lastCompletedDate: lastDate } = useStreak();
 
   const statRows = [
     { icon: 'trophy-outline' as const, label: 'Longest streak', value: `${longest} days`, color: '#F59E0B' },

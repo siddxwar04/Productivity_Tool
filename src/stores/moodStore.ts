@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MoodEntry } from '../types';
 import { generateId, todayKey } from '../utils/helpers';
+import { dateKey, shiftDateKey } from '../utils/dates';
 import { dayLabelShort } from '../utils/moodHelpers';
 
 interface MoodState {
@@ -39,9 +40,7 @@ export const useMoodStore = create<MoodState>()(
       },
       getTodayMood: () => get().entries.find((e) => e.date === todayKey()),
       getRecent: (days = 7) => {
-        const cutoff = new Date();
-        cutoff.setDate(cutoff.getDate() - days);
-        const cutoffKey = cutoff.toISOString().split('T')[0];
+        const cutoffKey = shiftDateKey(todayKey(), -days);
         return get().entries.filter((e) => e.date >= cutoffKey);
       },
       getLast7Days: () => {
@@ -49,10 +48,10 @@ export const useMoodStore = create<MoodState>()(
         for (let i = 6; i >= 0; i -= 1) {
           const d = new Date();
           d.setDate(d.getDate() - i);
-          const dateKey = d.toISOString().split('T')[0];
-          const entry = get().entries.find((e) => e.date === dateKey);
+          const key = dateKey(d);
+          const entry = get().entries.find((e) => e.date === key);
           result.push({
-            date: dateKey,
+            date: key,
             mood: entry?.mood ?? null,
             label: dayLabelShort(d),
           });

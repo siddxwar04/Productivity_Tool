@@ -4,13 +4,25 @@ import { useNotificationSettingsStore } from '../../stores/notificationSettingsS
 import { useDeadlinesStore } from '../../stores/deadlinesStore';
 import { NOTIFICATION_CHANNELS, NOTIFICATION_IDS } from './notificationTypes';
 import { parseTimeString } from '../../utils/helpers';
+import { isNotificationSupported } from './support';
+
+const DAILY_IDS: readonly string[] = [
+  NOTIFICATION_IDS.HABIT_DAILY,
+  NOTIFICATION_IDS.MOOD_CHECKIN,
+  NOTIFICATION_IDS.SLEEP_LOG,
+  NOTIFICATION_IDS.FLASHCARD_REVIEW,
+];
+
+/** Exam reminders and the focus timer's alert are managed elsewhere and must survive a reschedule. */
+function isManagedHere(id: string): boolean {
+  return DAILY_IDS.includes(id) || id.startsWith(NOTIFICATION_IDS.DEADLINE_PREFIX);
+}
 
 const DEFAULT_TIMEOUT_MS = 8000;
 const RESCHEDULE_TIMEOUT_MS = 15000;
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowAlert: true,
     shouldPlaySound: true,
     shouldSetBadge: false,
     shouldShowBanner: true,
@@ -40,10 +52,7 @@ async function withTimeout<T>(
   }
 }
 
-/** Scheduled local notifications are supported on iOS/Android only. */
-export function isNotificationSupported(): boolean {
-  return Platform.OS === 'ios' || Platform.OS === 'android';
-}
+export { isNotificationSupported };
 
 export async function requestNotificationPermissions(): Promise<boolean> {
   if (!isNotificationSupported()) {
@@ -159,25 +168,31 @@ async function scheduleDeadlineNotifications(): Promise<void> {
   }
 }
 
-export async function cancelAllScheduledNotifications(): Promise<void> {
+async function cancelManagedNotifications(): Promise<void> {
   if (!isNotificationSupported()) {
     return;
   }
 
   try {
     await withTimeout(
-      Notifications.cancelAllScheduledNotificationsAsync(),
+      Notifications.getAllScheduledNotificationsAsync().then((scheduled) =>
+        Promise.all(
+          scheduled
+            .map((n) => n.identifier)
+            .filter(isManagedHere)
+            .map((id) => Notifications.cancelScheduledNotificationAsync(id)),
+        ),
+      ),
       DEFAULT_TIMEOUT_MS,
-      'cancelAllScheduledNotificationsAsync',
+      'cancelManagedNotifications',
     );
   } catch (error) {
-    console.error('[notificationService] cancelAllScheduledNotifications failed:', error);
+    console.error('[notificationService] cancelManagedNotifications failed:', error);
   }
 }
 
 export async function rescheduleAllNotifications(): Promise<void> {
   if (!isNotificationSupported()) {
-    console.warn('[notificationService] Skipping reschedule on unsupported platform.');
     return;
   }
 
@@ -190,7 +205,7 @@ export async function rescheduleAllNotifications(): Promise<void> {
 
 async function rescheduleAllNotificationsInternal(): Promise<void> {
   const settings = useNotificationSettingsStore.getState();
-  await cancelAllScheduledNotifications();
+  await cancelManagedNotifications();
 
   const { status } = await Notifications.getPermissionsAsync();
   if (status !== 'granted') {

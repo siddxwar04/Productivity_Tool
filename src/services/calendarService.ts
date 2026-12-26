@@ -1,6 +1,13 @@
-﻿import * as FileSystem from 'expo-file-system/legacy';
-import * as Sharing from 'expo-sharing';
+﻿import { saveTextFile } from './saveTextFile';
 import { useDeadlinesStore } from '../stores/deadlinesStore';
+
+function toIcsStamp(date: Date): string {
+  return `${date.toISOString().replace(/[-:]/g, '').split('.')[0]}Z`;
+}
+
+function escapeIcsText(text: string): string {
+  return text.replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, '\\n');
+}
 
 export async function exportCalendarIcs(): Promise<void> {
   const deadlines = useDeadlinesStore.getState().deadlines.filter((d) => !d.completed);
@@ -11,23 +18,19 @@ export async function exportCalendarIcs(): Promise<void> {
   ];
 
   for (const d of deadlines) {
-    const due = new Date(d.dueAt);
-    const stamp = due.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+    const stamp = toIcsStamp(new Date(d.dueAt));
     lines.push(
       'BEGIN:VEVENT',
       `UID:${d.id}@Nexara.app`,
+      `DTSTAMP:${toIcsStamp(new Date())}`,
       `DTSTART:${stamp}`,
       `DTEND:${stamp}`,
-      `SUMMARY:${d.title}`,
+      `SUMMARY:${escapeIcsText(d.title)}`,
       `DESCRIPTION:Priority: ${d.priority}`,
       'END:VEVENT',
     );
   }
 
   lines.push('END:VCALENDAR');
-  const path = `${FileSystem.cacheDirectory ?? FileSystem.documentDirectory}Nexara.ics`;
-  await FileSystem.writeAsStringAsync(path, lines.join('\r\n'));
-  if (await Sharing.isAvailableAsync()) {
-    await Sharing.shareAsync(path, { mimeType: 'text/calendar', dialogTitle: 'Export to Calendar' });
-  }
+  await saveTextFile('Nexara.ics', lines.join('\r\n'), 'text/calendar', 'Export to Calendar');
 }

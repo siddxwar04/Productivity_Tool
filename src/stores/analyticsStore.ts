@@ -2,10 +2,12 @@
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AnalyticsData } from '../types';
+import { dateKey } from '../utils/dates';
 
 interface AnalyticsState extends AnalyticsData {
   lastPomodoroMinutes: number;
-  addStudyMinutes: (minutes: number) => void;
+  /** `at` is when the studying ended, so late credit still lands on the right day. */
+  addStudyMinutes: (minutes: number, at?: number) => void;
   recordPomodoro: (workMinutes?: number) => void;
   recordFlashcardReview: (count?: number) => void;
   resetTodayIfNeeded: (today: string) => void;
@@ -26,17 +28,17 @@ export const useAnalyticsStore = create<AnalyticsState>()(
   persist(
     (set, get) => ({
       ...defaults,
-      addStudyMinutes: (minutes) => {
-        const today = new Date().toISOString().split('T')[0];
-        const state = get();
-        const isToday = state.lastStudyDate === today;
-        const todayMinutes = isToday ? state.todayStudyMinutes + minutes : minutes;
-        const dailyHistory = { ...state.dailyHistory, [today]: todayMinutes };
-        set({
-          todayStudyMinutes: todayMinutes,
-          totalStudyHours: state.totalStudyHours + minutes / 60,
-          dailyHistory,
-          lastStudyDate: today,
+      addStudyMinutes: (minutes, at = Date.now()) => {
+        const day = dateKey(at);
+        const today = dateKey();
+        set((s) => {
+          const dailyHistory = { ...s.dailyHistory, [day]: (s.dailyHistory[day] ?? 0) + minutes };
+          return {
+            dailyHistory,
+            todayStudyMinutes: dailyHistory[today] ?? 0,
+            totalStudyHours: s.totalStudyHours + minutes / 60,
+            lastStudyDate: today,
+          };
         });
       },
       recordPomodoro: (workMinutes = 25) => {
@@ -50,7 +52,7 @@ export const useAnalyticsStore = create<AnalyticsState>()(
       },
       resetTodayIfNeeded: (today) => {
         if (get().lastStudyDate !== today) {
-          set({ todayStudyMinutes: 0, lastStudyDate: today });
+          set((s) => ({ todayStudyMinutes: s.dailyHistory[today] ?? 0, lastStudyDate: today }));
         }
       },
       resetAnalytics: () => set({ ...defaults }),

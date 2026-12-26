@@ -7,13 +7,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { Card } from '../../components/ui/Card';
+import { FocusSessionCard } from '../../components/ui/FocusSessionCard';
 import { GradientCard } from '../../components/ui/GradientCard';
 import { HabitRing } from '../../components/ui/HabitRing';
 import { ProgressBar } from '../../components/ui/ProgressBar';
 import { useUserProfileStore } from '../../stores/userProfileStore';
 import { useHabitsStore } from '../../stores/habitsStore';
 import { useDeadlinesStore } from '../../stores/deadlinesStore';
-import { useStreakStore } from '../../stores/streakStore';
+import { useStreak } from '../../hooks/useStreak';
 import { useAnalyticsStore } from '../../stores/analyticsStore';
 import { useExamStore } from '../../stores/examStore';
 import { getDaysLeft } from '../../types/exam';
@@ -71,7 +72,7 @@ export function HomeScreen() {
   const deadlines = useDeadlinesStore((s) => s.deadlines);
   const getUpcoming = useDeadlinesStore((s) => s.getUpcoming);
   const upcoming = useMemo(() => getUpcoming(3), [deadlines, getUpcoming]);
-  const streak = useStreakStore((s) => s.current);
+  const { current: streak } = useStreak();
   const todayStudyMinutes = useAnalyticsStore((s) => s.todayStudyMinutes);
   const exams = useExamStore((s) => s.exams);
   const getNextExam = useExamStore((s) => s.getNextExam);
@@ -100,6 +101,10 @@ export function HomeScreen() {
           <Text style={[styles.date, { color: colors.textSecondary }]}>{formatDate()}</Text>
         </View>
       </View>
+
+      <FocusSessionCard
+        onOpen={() => navigation.navigate('Study', { screen: 'Pomodoro', initial: false })}
+      />
 
       {nextDeadline && (
         <GradientCard style={styles.focusCard}>

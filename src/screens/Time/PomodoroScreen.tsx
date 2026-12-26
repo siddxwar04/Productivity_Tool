@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -7,22 +7,26 @@ import {
   Animated,
   Dimensions,
   StatusBar,
-  Platform,
   ScrollView,
-  Vibration,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle } from 'react-native-svg';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as Notifications from 'expo-notifications';
 import * as Haptics from 'expo-haptics';
 import { useSettingsStore } from '../../stores/settingsStore';
-import { useNotificationSettingsStore } from '../../stores/notificationSettingsStore';
 import { useFocusLockStore } from '../../stores/focusLockStore';
 import { useAnalyticsStore } from '../../stores/analyticsStore';
-import { useStreakStore } from '../../stores/streakStore';
-import { onPomodoroComplete } from '../../services/rewardsService';
+import { useFocusSessionStore } from '../../stores/focusSessionStore';
+import { useCountdown } from '../../hooks/useCountdown';
+import { useStreak } from '../../hooks/useStreak';
+import {
+  formatClock,
+  phaseMinutes,
+  POMODOROS_PER_CYCLE,
+  remainingMs,
+} from '../../services/focus/focusTimer';
+import { dateKey } from '../../utils/dates';
 import { PomodoroPhase } from '../../types';
 import { StudyStackParamList } from '../../navigation/types';
 
@@ -86,24 +90,32 @@ const phaseToMode = (phase: PomodoroPhase): Mode => {
 export function PomodoroScreen({ navigation }: Props) {
   const pomodoro = useSettingsStore((s) => s.pomodoro);
   const focusApps = useSettingsStore((s) => s.focusModeApps);
-  const pomodoroChime = useNotificationSettingsStore((s) => s.pomodoroChime);
-  const breakReminders = useNotificationSettingsStore((s) => s.breakReminders);
   const isFocusLocked = useFocusLockStore((s) => s.isFocusLocked);
   const lockSession = useFocusLockStore((s) => s.lockSession);
   const unlockSession = useFocusLockStore((s) => s.unlockSession);
   const requestExit = useFocusLockStore((s) => s.requestExit);
+  const showExitModal = useFocusLockStore((s) => s.showExitModal);
   const todayStudyMinutes = useAnalyticsStore((s) => s.todayStudyMinutes);
   const totalPomodoros = useAnalyticsStore((s) => s.totalPomodoros);
-  const resetTodayIfNeeded = useAnalyticsStore((s) => s.resetTodayIfNeeded);
-  const streak = useStreakStore((s) => s.current);
+  const { current: streak } = useStreak();
 
-  const [phase, setPhase] = useState<PomodoroPhase>('work');
-  const [sessions, setSessions] = useState(0);
-  const [secondsLeft, setSecondsLeft] = useState(pomodoro.workMinutes * 60);
-  const [running, setRunning] = useState(false);
+  const timer = useFocusSessionStore((s) => s.timer);
+  const startSession = useFocusSessionStore((s) => s.start);
+  const pauseSession = useFocusSessionStore((s) => s.pause);
+  const resetSession = useFocusSessionStore((s) => s.reset);
+  const selectPhase = useFocusSessionStore((s) => s.selectPhase);
+  const completedToday = useFocusSessionStore((s) =>
+    s.completedDate === dateKey() ? s.completedToday : 0,
+  );
+  useCountdown(timer.endsAt);
+
+  const { phase } = timer;
+  const running = timer.status === 'running';
+  const idle = timer.status === 'idle';
+  const durationMs = idle ? phaseMinutes(phase, pomodoro) * 60_000 : timer.durationMs;
+  const leftMs = idle ? durationMs : remainingMs(timer, Date.now());
   const [quote] = useState(QUOTES[Math.floor(Math.random() * QUOTES.length)]);
 
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const pulseLoopRef = useRef<Animated.CompositeAnimation | null>(null);
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const glowAnim = useRef(new Animated.Value(0)).current;
@@ -114,40 +126,12 @@ export function PomodoroScreen({ navigation }: Props) {
 
   const mode = phaseToMode(phase);
 
-  const modeDurations = useMemo(
-    () => ({
-      focus: pomodoro.workMinutes * 60,
-      short: pomodoro.shortBreak * 60,
-      long: pomodoro.longBreak * 60,
-    }),
-    [pomodoro],
-  );
+  const cfg = MODE_META[mode];
 
-  const cfg = useMemo(
-    () => ({
-      ...MODE_META[mode],
-      duration: modeDurations[mode],
-    }),
-    [mode, modeDurations],
-  );
-
-  const progress = 1 - secondsLeft / cfg.duration;
-  const completedInCycle = sessions % 4 === 0 && sessions > 0 ? 4 : sessions % 4;
+  const progress = 1 - leftMs / durationMs;
+  const completedInCycle =
+    completedToday === 0 ? 0 : ((completedToday - 1) % POMODOROS_PER_CYCLE) + 1;
   const distractionApps = focusApps.length > 0 ? focusApps : ['Instagram', 'TikTok', 'Twitter', 'YouTube', 'WhatsApp'];
-
-  const phaseDuration = useCallback(
-    (p: PomodoroPhase) => {
-      if (p === 'work') return pomodoro.workMinutes * 60;
-      if (p === 'shortBreak') return pomodoro.shortBreak * 60;
-      return pomodoro.longBreak * 60;
-    },
-    [pomodoro],
-  );
-
-  useEffect(() => {
-    const today = new Date().toISOString().split('T')[0];
-    resetTodayIfNeeded(today);
-  }, [resetTodayIfNeeded]);
 
   useEffect(() => {
     Animated.stagger(100, [
@@ -178,78 +162,29 @@ export function PomodoroScreen({ navigation }: Props) {
     };
   }, [running, pulseAnim, glowAnim]);
 
-  const notifyPhaseEnd = async (title: string, body: string) => {
-    if (pomodoroChime || breakReminders) {
-      await Notifications.scheduleNotificationAsync({
-        content: { title, body, sound: true },
-        trigger: null,
-      });
-    }
-    Vibration.vibrate(400);
-  };
+  // Runs when the user confirms ending the session, then does what they were trying to do.
+  const endSession = useCallback(() => {
+    const action = endActionRef.current;
+    endActionRef.current = null;
+    resetSession();
+    action?.();
+  }, [resetSession]);
 
-  const reset = useCallback(() => {
-    unlockSession();
-    setRunning(false);
-    setPhase('work');
-    setSecondsLeft(phaseDuration('work'));
-  }, [phaseDuration, unlockSession]);
-
-  const advancePhase = useCallback(() => {
-    if (phase === 'work') {
-      unlockSession();
-      const newSessions = sessions + 1;
-      setSessions(newSessions);
-      onPomodoroComplete(pomodoro.workMinutes);
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      notifyPhaseEnd('Focus session complete!', 'Great work. Time for a break.');
-      if (newSessions % 4 === 0) {
-        setPhase('longBreak');
-        setSecondsLeft(pomodoro.longBreak * 60);
-      } else {
-        setPhase('shortBreak');
-        setSecondsLeft(pomodoro.shortBreak * 60);
-      }
-    } else {
-      notifyPhaseEnd('Break over!', 'Ready for another focus session?');
-      setPhase('work');
-      setSecondsLeft(pomodoro.workMinutes * 60);
-    }
-    setRunning(false);
-  }, [phase, sessions, pomodoro, pomodoroChime, breakReminders, unlockSession]);
-
+  // Choosing to keep focusing also drops whatever the user was about to do.
   useEffect(() => {
-    if (!running) {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-      return;
-    }
-    intervalRef.current = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          advancePhase();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  }, [running, advancePhase]);
+    if (!showExitModal) endActionRef.current = null;
+  }, [showExitModal]);
+
+  const shouldLock = phase === 'work' && !idle;
+  useEffect(() => {
+    if (!shouldLock) return undefined;
+    lockSession('Pomodoro focus session', endSession);
+    return unlockSession;
+  }, [shouldLock, lockSession, unlockSession, endSession]);
 
   useEffect(() => {
     navigation.setOptions({ gestureEnabled: !isFocusLocked });
   }, [navigation, isFocusLocked]);
-
-  useEffect(
-    () => () => {
-      if (useFocusLockStore.getState().isFocusLocked) {
-        useFocusLockStore.getState().unlockSession();
-      }
-    },
-    [],
-  );
 
   const runExitAction = useCallback(
     (action: () => void) => {
@@ -269,42 +204,20 @@ export function PomodoroScreen({ navigation }: Props) {
 
   const handleReset = () => {
     if (isFocusLocked) {
-      runExitAction(reset);
+      requestExit();
       return;
     }
-    reset();
-  };
-
-  const applyMode = (nextMode: Mode) => {
-    const nextPhase = MODE_META[nextMode].phase;
-    setRunning(false);
-    setPhase(nextPhase);
-    setSecondsLeft(modeDurations[nextMode]);
+    resetSession();
   };
 
   const switchMode = (nextMode: Mode) => {
     if (nextMode === mode) return;
+    const nextPhase = MODE_META[nextMode].phase;
     if (isFocusLocked && phase === 'work') {
-      runExitAction(() => applyMode(nextMode));
+      runExitAction(() => selectPhase(nextPhase));
       return;
     }
-    applyMode(nextMode);
-  };
-
-  const handleStart = () => {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setRunning(true);
-    if (phase === 'work' && !isFocusLocked) {
-      lockSession('Pomodoro focus session', () => {
-        const action = endActionRef.current;
-        endActionRef.current = null;
-        if (action) {
-          action();
-          return;
-        }
-        setRunning(false);
-      });
-    }
+    selectPhase(nextPhase);
   };
 
   const toggleTimer = () => {
@@ -313,21 +226,14 @@ export function PomodoroScreen({ navigation }: Props) {
       Animated.spring(buttonScale, { toValue: 1, useNativeDriver: true, tension: 200, friction: 10 }),
     ]).start();
 
-    if (secondsLeft === 0) {
-      setSecondsLeft(cfg.duration);
-      handleStart();
+    if (running) {
+      pauseSession();
       return;
     }
-
-    if (running) {
-      setRunning(false);
-    } else {
-      handleStart();
-    }
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    startSession();
   };
 
-  const mins = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
-  const secs = String(secondsLeft % 60).padStart(2, '0');
   const strokeDashoffset = CIRCUMFERENCE * (1 - progress);
   const glowOpacity = glowAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
 
@@ -419,10 +325,10 @@ export function PomodoroScreen({ navigation }: Props) {
 
                 <View style={styles.timerInner}>
                   <Text style={[styles.timerText, { color: progress > 0 ? cfg.color[1] : '#fff' }]}>
-                    {mins}:{secs}
+                    {formatClock(leftMs)}
                   </Text>
                   <Text style={styles.timerLabel}>
-                    {running ? '● running' : secondsLeft === 0 ? '✓ done' : '○ paused'}
+                    {running ? '● running' : idle ? 'ready' : '○ paused'}
                   </Text>
                 </View>
               </Animated.View>
@@ -454,7 +360,12 @@ export function PomodoroScreen({ navigation }: Props) {
               </TouchableOpacity>
 
               <Animated.View style={[styles.mainBtnWrap, { transform: [{ scale: buttonScale }] }]}>
-                <TouchableOpacity onPress={toggleTimer} activeOpacity={0.85}>
+                <TouchableOpacity
+                  onPress={toggleTimer}
+                  activeOpacity={0.85}
+                  accessibilityRole="button"
+                  accessibilityLabel={running ? 'Pause' : idle ? 'Start' : 'Resume'}
+                >
                   <LinearGradient
                     colors={cfg.color}
                     style={styles.mainBtn}
@@ -462,7 +373,7 @@ export function PomodoroScreen({ navigation }: Props) {
                     end={{ x: 1, y: 1 }}
                   >
                     <Text style={styles.mainBtnText}>
-                      {secondsLeft === 0 ? '↺  Restart' : running ? '⏸  Pause' : '▶  Start'}
+                      {running ? '⏸  Pause' : idle ? '▶  Start' : '▶  Resume'}
                     </Text>
                   </LinearGradient>
                 </TouchableOpacity>

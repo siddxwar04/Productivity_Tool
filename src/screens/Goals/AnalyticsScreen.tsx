@@ -9,6 +9,7 @@ import { Card } from '../../components/ui/Card';
 import { useAnalyticsStore } from '../../stores/analyticsStore';
 import { useUserProfileStore } from '../../stores/userProfileStore';
 import { formatStudyTime } from '../../utils/helpers';
+import { dateKey } from '../../utils/dates';
 import { GoalsStackParamList } from '../../navigation/types';
 
 type Props = NativeStackScreenProps<GoalsStackParamList, 'Analytics'>;
@@ -37,7 +38,7 @@ export function AnalyticsScreen({ navigation }: Props) {
     return Array.from({ length: 7 }, (_, i) => {
       const d = new Date();
       d.setDate(d.getDate() - (6 - i));
-      const key = d.toISOString().split('T')[0];
+      const key = dateKey(d);
       return {
         label: d.toLocaleDateString('en', { weekday: 'short' }),
         minutes: dailyHistory[key] ?? 0,

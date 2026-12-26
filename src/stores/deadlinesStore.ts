@@ -57,8 +57,12 @@ export const useDeadlinesStore = create<DeadlinesState>()(
             d.id === id ? { ...d, completed: !d.completed } : d,
           ),
         }));
+        rescheduleAllNotifications();
       },
-      resetDeadlines: () => set({ deadlines: seedDeadlines }),
+      resetDeadlines: () => {
+        set({ deadlines: seedDeadlines });
+        rescheduleAllNotifications();
+      },
     }),
     {
       name: 'nexara-deadlines',
