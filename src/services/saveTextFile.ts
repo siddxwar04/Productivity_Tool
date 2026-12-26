@@ -2,6 +2,10 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 
+export const BACKUP_FILE = 'nexara-export.json';
+export const CALENDAR_FILE = 'Nexara.ics';
+export const EXPORT_FILES = [BACKUP_FILE, CALENDAR_FILE];
+
 /** Downloads the file on web; elsewhere writes it and opens the share sheet. */
 export async function saveTextFile(
   fileName: string,

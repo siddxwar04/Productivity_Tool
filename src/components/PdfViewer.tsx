@@ -10,7 +10,7 @@ interface Props {
 
 /** iOS only in practice: Android's WebView cannot draw PDFs. */
 export function PdfViewer({ uri, onLoad, onError }: Props) {
-  return <WebView source={{ uri }} onLoad={onLoad} onError={onError} style={styles.fill} />;
+  return <WebView source={{ uri }} originWhitelist={['file://*']} onLoad={onLoad} onError={onError} style={styles.fill} />;
 }
 
 const styles = StyleSheet.create({ fill: { flex: 1 } });

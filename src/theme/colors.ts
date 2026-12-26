@@ -21,6 +21,8 @@ export const lightColors = {
   error: '#BE2A36',
   onError: '#FFFFFF',
   border: '#D8DFE8',
+  /** Outlines of inputs and choices. Darker than ruled lines so controls are easy to find. */
+  controlBorder: '#7F8BA3',
   overlay: 'rgba(20, 33, 61, 0.55)',
 };
 
@@ -42,6 +44,7 @@ export const darkColors: ThemeColors = {
   error: '#FF8E8E',
   onError: '#111A2E',
   border: '#2D3A57',
+  controlBorder: '#7383A8',
   overlay: 'rgba(5, 9, 20, 0.72)',
 };
 

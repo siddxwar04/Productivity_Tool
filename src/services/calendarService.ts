@@ -1,4 +1,4 @@
-﻿import { saveTextFile } from './saveTextFile';
+import { CALENDAR_FILE, saveTextFile } from './saveTextFile';
 import { useDeadlinesStore } from '../stores/deadlinesStore';
 
 function toIcsStamp(date: Date): string {
@@ -32,5 +32,5 @@ export async function exportCalendarIcs(): Promise<void> {
   }
 
   lines.push('END:VCALENDAR');
-  await saveTextFile('Nexara.ics', lines.join('\r\n'), 'text/calendar', 'Export to Calendar');
+  await saveTextFile(CALENDAR_FILE, lines.join('\r\n'), 'text/calendar', 'Export to Calendar');
 }

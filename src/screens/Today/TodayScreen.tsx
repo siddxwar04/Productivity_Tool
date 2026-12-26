@@ -2,20 +2,17 @@ import React, { useMemo } from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
-import { CompositeNavigationProp, useNavigation } from '@react-navigation/native';
-import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { HighlightText } from '../../components/ui/HighlightText';
 import { ListRow } from '../../components/ui/ListRow';
 import { Mark } from '../../components/ui/Mark';
-import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
+import { ScreenWrapper, TAB_EDGES } from '../../components/ui/ScreenWrapper';
 import { Section } from '../../components/ui/Section';
 import { Text } from '../../components/ui/Text';
 import { useCountdown } from '../../hooks/useCountdown';
 import { useStreak } from '../../hooks/useStreak';
-import { MainTabParamList, RootStackParamList } from '../../navigation/types';
+import { TabScreenProps } from '../../navigation/types';
 import { formatClock, remainingMs } from '../../services/focus/focusTimer';
 import { useAnalyticsStore } from '../../stores/analyticsStore';
 import { useDeadlinesStore } from '../../stores/deadlinesStore';
@@ -26,12 +23,33 @@ import { useSettingsStore } from '../../stores/settingsStore';
 import { useUserProfileStore } from '../../stores/userProfileStore';
 import { useTheme } from '../../theme/ThemeContext';
 import { RADIUS, SPACE, TYPE } from '../../theme/tokens';
-import { formatDate, formatDue, formatStudyTime } from '../../utils/helpers';
+import { Deadline } from '../../types';
+import { Exam } from '../../types/exam';
+import { endOfDay, formatDate, formatDue, formatStudyTime } from '../../utils/helpers';
 
-type TodayNav = CompositeNavigationProp<
-  BottomTabNavigationProp<MainTabParamList, 'Today'>,
-  NativeStackNavigationProp<RootStackParamList>
->;
+const MAX_LATE = 2;
+const MAX_NEXT = 4;
+
+interface DueItem {
+  key: string;
+  title: string;
+  dueAt: string;
+  exam: boolean;
+}
+
+/** The soonest things due, exams included. Late ones are capped so they can't hide what's due today. */
+function dueNext(deadlines: Deadline[], exams: Exam[]): { late: number; next: DueItem[] } {
+  const now = Date.now();
+  const items: DueItem[] = [
+    ...deadlines.filter((d) => !d.completed).map((d) => ({ key: d.id, title: d.title, dueAt: d.dueAt, exam: false })),
+    ...exams.map((e) => ({ key: `exam-${e.id}`, title: e.title, dueAt: endOfDay(e.date), exam: true })),
+  ]
+    .filter((item) => item.title && !Number.isNaN(Date.parse(item.dueAt)))
+    .sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt));
+  const late = items.filter((item) => !item.exam && Date.parse(item.dueAt) < now);
+  const coming = items.filter((item) => Date.parse(item.dueAt) >= now);
+  return { late: late.length, next: [...late.slice(0, MAX_LATE), ...coming].slice(0, MAX_NEXT) };
+}
 
 /** Kept apart so the ticking clock re-renders one button, not the whole screen. */
 function FocusButton({ onPress }: { onPress: () => void }) {
@@ -59,28 +77,30 @@ function progressLine(minutes: number, goal: number, streak: number): string {
   return streak > 1 ? `${goalPart}. ${streak} days in a row.` : goalPart;
 }
 
-export function TodayScreen() {
-  const navigation = useNavigation<TodayNav>();
-  const { colors } = useTheme();
+export function TodayScreen({ navigation }: TabScreenProps<'Today'>) {
+    const { colors } = useTheme();
   const goalMinutes = useUserProfileStore((s) => s.goals.studyHoursPerDay) * 60;
   const todayMinutes = useAnalyticsStore((s) => s.todayStudyMinutes);
   const setLabel = useFocusSessionStore((s) => s.setLabel);
+  const selectPhase = useFocusSessionStore((s) => s.selectPhase);
   const timerIdle = useFocusSessionStore((s) => s.timer.status === 'idle');
   const { current: streak } = useStreak();
   const habits = useHabitsStore((s) => s.habits);
   const toggleHabit = useHabitsStore((s) => s.toggleHabitProgress);
   const deadlines = useDeadlinesStore((s) => s.deadlines);
-  const upcoming = useMemo(() => useDeadlinesStore.getState().getUpcoming(4), [deadlines]);
   const exams = useExamStore((s) => s.exams);
-  const nextExam = useMemo(() => useExamStore.getState().getNextExam(), [exams]);
+  const { late, next } = useMemo(() => dueNext(deadlines, exams), [deadlines, exams]);
 
-  // `initial: false` keeps the Study list underneath, so back and re-tapping the tab reach it.
-  const openFocus = () => navigation.navigate('Study', { screen: 'Pomodoro', initial: false });
+  const openFocus = () => {
+    // The timer may still be offering the break from an earlier session.
+    if (timerIdle) selectPhase('work');
+    navigation.navigate('Pomodoro');
+  };
   const focusOn = (title: string) => {
     if (timerIdle) setLabel(title);
     openFocus();
   };
-  const addDeadline = () => navigation.navigate('Study', { screen: 'AddTask', initial: false });
+  const addDeadline = () => navigation.navigate('AddTask');
 
   const tickHabit = (id: string) => {
     void Haptics.selectionAsync();
@@ -88,13 +108,13 @@ export function TodayScreen() {
   };
 
   const quickAdd = [
-    { icon: 'document-text-outline', label: 'Note', onPress: () => navigation.navigate('Study', { screen: 'NoteEditor', params: {}, initial: false }) },
+    { icon: 'document-text-outline', label: 'Note', onPress: () => navigation.navigate('NoteEditor', {}) },
     { icon: 'calendar-outline', label: 'Deadline', onPress: addDeadline },
     { icon: 'happy-outline', label: 'Mood', onPress: () => navigation.navigate('LogMood') },
   ] as const;
 
   return (
-    <ScreenWrapper>
+    <ScreenWrapper edges={TAB_EDGES}>
       <Text style={[styles.date, { color: colors.textSecondary }]} accessibilityRole="header">
         {formatDate()}
       </Text>
@@ -115,42 +135,42 @@ export function TodayScreen() {
         title="Due next"
         action={
           deadlines.length > 0
-            ? { label: 'All', onPress: () => navigation.navigate('Study', { screen: 'Deadlines', initial: false }) }
+            ? { label: 'All', onPress: () => navigation.navigate('Deadlines') }
             : undefined
         }
       >
-        {upcoming.length === 0 && !nextExam && (
+        {next.length === 0 && (
           <EmptyState
             title="Nothing due"
             body="Add the next thing you have to hand in and it will wait here until it's done."
             action={{ label: 'Add a deadline', onPress: addDeadline }}
           />
         )}
-        {upcoming.map((d) => {
-          const due = formatDue(d.dueAt);
+        {next.map((item) => {
+          const due = formatDue(item.dueAt);
           return (
             <ListRow
-              key={d.id}
-              title={d.title}
-              onPress={() => focusOn(d.title)}
-              accessibilityLabel={`Focus on ${d.title}, due ${due}`}
+              key={item.key}
+              title={item.title}
+              onPress={() => focusOn(item.title)}
+              accessibilityLabel={`Focus on ${item.exam ? 'exam ' : ''}${item.title}, due ${due}`}
               leading={
                 <Text style={[styles.due, { color: due === 'Late' ? colors.error : colors.textSecondary }]}>
                   {due}
                 </Text>
               }
-              trailing={<Ionicons name="play-outline" size={18} color={colors.textMuted} />}
+              trailing={
+                item.exam ? (
+                  <Text style={[styles.tag, { color: colors.textSecondary }]}>Exam</Text>
+                ) : (
+                  <Ionicons name="play-outline" size={18} color={colors.textMuted} />
+                )
+              }
             />
           );
         })}
-        {nextExam && (
-          <ListRow
-            title={nextExam.title}
-            onPress={() => focusOn(nextExam.title)}
-            accessibilityLabel={`Focus on exam ${nextExam.title}, ${formatDue(nextExam.date)}`}
-            leading={<Text style={[styles.due, { color: colors.textSecondary }]}>{formatDue(nextExam.date)}</Text>}
-            trailing={<Text style={[styles.tag, { color: colors.textSecondary }]}>Exam</Text>}
-          />
+        {late > MAX_LATE && (
+          <ListRow title={`${late - MAX_LATE} more late`} onPress={() => navigation.navigate('Deadlines')} />
         )}
       </Section>
 
@@ -158,7 +178,7 @@ export function TodayScreen() {
         title="Habits"
         action={{
           label: habits.length > 0 ? 'Edit' : 'Add',
-          onPress: () => navigation.navigate('Progress', { screen: 'Habits', initial: false }),
+          onPress: () => navigation.navigate('Habits'),
         }}
       >
         {habits.length === 0 ? (

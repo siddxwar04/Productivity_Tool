@@ -1,12 +1,13 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { ErrorBoundary } from '../components/ErrorBoundary';
+import { InertWhenHidden } from '../components/InertWhenHidden';
 import { useDailyReset } from '../hooks/useDailyReset';
+import { ProfileScreen } from '../screens/Profile/ProfileScreen';
+import { ProgressScreen } from '../screens/Progress/ProgressScreen';
+import { StudyHubScreen } from '../screens/Study/StudyHubScreen';
 import { TodayScreen } from '../screens/Today/TodayScreen';
 import { CustomTabBar } from './CustomTabBar';
-import { ProfileStackNavigator } from './ProfileStackNavigator';
-import { ProgressStackNavigator } from './ProgressStackNavigator';
-import { StudyStackNavigator } from './StudyStackNavigator';
 import { MainTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -21,13 +22,17 @@ export function MainTabNavigator() {
   return (
     <Tab.Navigator
       tabBar={(props) => <CustomTabBar {...props} />}
-      screenLayout={({ children }) => <ErrorBoundary>{children}</ErrorBoundary>}
+      screenLayout={({ children }) => (
+        <InertWhenHidden>
+          <ErrorBoundary>{children}</ErrorBoundary>
+        </InertWhenHidden>
+      )}
       screenOptions={{ headerShown: false, lazy: true }}
     >
       <Tab.Screen name="Today" component={TodayScreen} />
-      <Tab.Screen name="Study" component={StudyStackNavigator} />
-      <Tab.Screen name="Progress" component={ProgressStackNavigator} />
-      <Tab.Screen name="You" component={ProfileStackNavigator} />
+      <Tab.Screen name="Study" component={StudyHubScreen} />
+      <Tab.Screen name="Progress" component={ProgressScreen} />
+      <Tab.Screen name="You" component={ProfileScreen} />
     </Tab.Navigator>
   );
 }

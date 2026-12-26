@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Button } from '../../components/ui/Button';
 import { Choices } from '../../components/ui/Choices';
 import { Field } from '../../components/ui/Field';
@@ -12,14 +11,14 @@ import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { Section } from '../../components/ui/Section';
 import { Text } from '../../components/ui/Text';
 import { SUBJECT_COLORS } from '../../constants/milestones';
-import { ProgressStackParamList } from '../../navigation/types';
+import { RootScreenProps } from '../../navigation/types';
 import { useHabitsStore } from '../../stores/habitsStore';
 import { useTheme } from '../../theme/ThemeContext';
 import { SPACE, TYPE } from '../../theme/tokens';
 import { Habit } from '../../types';
 import { Alert } from '../../utils/alert';
 
-type Props = NativeStackScreenProps<ProgressStackParamList, 'Habits'>;
+type Props = RootScreenProps<'Habits'>;
 
 const IDEAS = ['Read', 'Exercise', 'Review notes', 'Sleep by 11'];
 const TIMES = [1, 2, 3, 4].map((n) => ({ value: n, label: n === 1 ? 'Once' : `${n} times` }));

@@ -1,24 +1,25 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Image, Platform, Share, StyleSheet, View } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Sharing from 'expo-sharing';
 import { PdfViewer } from '../../components/PdfViewer';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { IconButton } from '../../components/ui/IconButton';
 import { Text } from '../../components/ui/Text';
-import { StudyStackParamList } from '../../navigation/types';
+import { RootScreenProps } from '../../navigation/types';
+import { currentFileUri } from '../../services/resourceFiles';
 import { useTheme } from '../../theme/ThemeContext';
 import { SPACE, TYPE } from '../../theme/tokens';
 import { Alert } from '../../utils/alert';
 
-type Props = NativeStackScreenProps<StudyStackParamList, 'ResourceViewer'>;
+type Props = RootScreenProps<'ResourceViewer'>;
 
 const isWeb = Platform.OS === 'web';
 
 export function ResourceViewerScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
-  const { title, type, localUri } = route.params;
+  const { title, type } = route.params;
+  const localUri = currentFileUri(route.params.localUri);
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const needsPdfApp = type === 'pdf' && Platform.OS === 'android';
 

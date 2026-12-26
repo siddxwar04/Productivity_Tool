@@ -54,16 +54,18 @@ export async function requestNotificationPermissions(): Promise<boolean> {
       return true;
     }
 
-    const { status } = await withTimeout(
-      Notifications.requestPermissionsAsync(),
-      DEFAULT_TIMEOUT_MS,
-      'requestPermissionsAsync',
-    );
+    // No time limit: this waits for a person to answer.
+    const { status } = await Notifications.requestPermissionsAsync();
     return status === 'granted';
   } catch (error) {
     console.error('[notificationService] requestNotificationPermissions failed:', error);
     return false;
   }
+}
+
+export async function hasNotificationPermission(): Promise<boolean> {
+  if (!isNotificationSupported()) return false;
+  return (await Notifications.getPermissionsAsync()).granted;
 }
 
 export async function setupNotificationChannels(): Promise<void> {

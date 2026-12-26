@@ -15,13 +15,15 @@ interface HighlightTextProps {
   style?: StyleProp<TextStyle>;
   /** Sweep to new values. Leave off when progress changes every second. */
   animated?: boolean;
+  /** Limit on the system text size. Use 1 when the size already fills the screen. */
+  maxFontSizeMultiplier?: number;
 }
 
 /** Wide enough that the copy inside the stroke never wraps or truncates. */
 const COPY_WIDTH = 1200;
 
 /** Nexara's progress mark: a highlighter stroke drawn across large text, edge to edge. */
-export function HighlightText({ children, progress, label, style, animated }: HighlightTextProps) {
+export function HighlightText({ children, progress, label, style, animated, maxFontSizeMultiplier = 1.3 }: HighlightTextProps) {
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
   const share = Math.min(Math.max(progress, 0), 1);
@@ -54,7 +56,7 @@ export function HighlightText({ children, progress, label, style, animated }: Hi
       aria-valuemin={0}
       aria-valuemax={100}
     >
-      <Text style={[styles.text, style, { color: colors.text }]} numberOfLines={1}>
+      <Text style={[styles.text, style, { color: colors.text }]} numberOfLines={1} maxFontSizeMultiplier={maxFontSizeMultiplier}>
         {children}
       </Text>
       {/* The stroke carries its own copy of the text, so digits stay readable on both sides of it. */}
@@ -64,7 +66,11 @@ export function HighlightText({ children, progress, label, style, animated }: Hi
         style={[styles.stroke, { width, backgroundColor: colors.highlight }]}
       >
         <View style={styles.copy}>
-          <Text style={[styles.text, style, { color: colors.onHighlight }]} numberOfLines={1}>
+          <Text
+            style={[styles.text, style, { color: colors.onHighlight }]}
+            numberOfLines={1}
+            maxFontSizeMultiplier={maxFontSizeMultiplier}
+          >
             {children}
           </Text>
         </View>

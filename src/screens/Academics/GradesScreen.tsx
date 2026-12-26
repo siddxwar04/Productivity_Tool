@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Field } from '../../components/ui/Field';
@@ -11,7 +10,7 @@ import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { Section } from '../../components/ui/Section';
 import { Text } from '../../components/ui/Text';
-import { StudyStackParamList } from '../../navigation/types';
+import { RootScreenProps } from '../../navigation/types';
 import { useGradesStore } from '../../stores/gradesStore';
 import { useUserProfileStore } from '../../stores/userProfileStore';
 import { useTheme } from '../../theme/ThemeContext';
@@ -19,7 +18,7 @@ import { SPACE, TYPE } from '../../theme/tokens';
 import { GradeEntry } from '../../types';
 import { Alert } from '../../utils/alert';
 
-type Props = NativeStackScreenProps<StudyStackParamList, 'Grades'>;
+type Props = RootScreenProps<'Grades'>;
 
 /** Decimal keypads in some regions type a comma. */
 const parseNumber = (text: string) => (text.trim() ? Number(text.trim().replace(',', '.')) : NaN);
@@ -37,7 +36,7 @@ export function GradesScreen({ navigation }: Props) {
   const isEmpty = grades.length === 0;
 
   const confirmDelete = (grade: GradeEntry) =>
-    Alert.alert('Delete this grade?', `${grade.assignment} will no longer count towards your CGPA.`, [
+    Alert.alert('Delete this grade?', `${grade.assignment} will no longer count towards your average.`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete grade', style: 'destructive', onPress: () => deleteGrade(grade.id) },
     ]);
@@ -54,7 +53,7 @@ export function GradesScreen({ navigation }: Props) {
         ) : (
           <EmptyState
             title="No grades yet"
-            body={`Add your first score to see your CGPA next to your goal of ${goal}.`}
+            body={`Add your first score to see your average next to your goal of ${goal}.`}
             action={{ label: 'Add grade', onPress: () => setAdding(true) }}
           />
         )
@@ -62,7 +61,7 @@ export function GradesScreen({ navigation }: Props) {
         <>
           <HighlightText
             progress={targetGpa > 0 ? cgpa / targetGpa : 0}
-            label={`CGPA ${cgpa.toFixed(2)}, goal ${goal}`}
+            label={`Average ${cgpa.toFixed(2)} out of 10, goal ${goal}`}
             style={styles.cgpa}
             animated
           >
@@ -70,8 +69,8 @@ export function GradesScreen({ navigation }: Props) {
           </HighlightText>
           <Text style={[styles.caption, { color: colors.textSecondary }]}>
             {cgpa >= targetGpa
-              ? `CGPA. You've reached your goal of ${goal}.`
-              : `CGPA, ${(targetGpa - cgpa).toFixed(2)} below your goal of ${goal}`}
+              ? `Average out of 10. You've reached your goal of ${goal}.`
+              : `Average out of 10, ${(targetGpa - cgpa).toFixed(2)} below your goal of ${goal}`}
           </Text>
           <Section
             title="Scores"
@@ -112,10 +111,11 @@ function AddGradeForm({ onClose }: { onClose: () => void }) {
   const scoreValue = parseNumber(score);
   const maxValue = parseNumber(maxScore);
   const scoreOk = Number.isFinite(scoreValue) && scoreValue >= 0;
+  const tooHigh = scoreOk && Number.isFinite(maxValue) && scoreValue > maxValue;
   const maxOk = Number.isFinite(maxValue) && maxValue > 0;
 
   const save = () => {
-    if (!name.trim() || !scoreOk || !maxOk) {
+    if (!name.trim() || !scoreOk || !maxOk || tooHigh) {
       setShowErrors(true);
       return;
     }
@@ -146,7 +146,13 @@ function AddGradeForm({ onClose }: { onClose: () => void }) {
             value={score}
             onChangeText={setScore}
             keyboardType="decimal-pad"
-            error={showErrors && !scoreOk ? 'Enter a number, like 84.' : undefined}
+            error={
+              showErrors && !scoreOk
+                ? 'Enter a number, like 84.'
+                : showErrors && tooHigh
+                  ? "This can't be more than the total."
+                  : undefined
+            }
           />
         </View>
         <View style={styles.half}>

@@ -4,7 +4,10 @@ import { useArticleStore } from '../src/stores/articleStore';
 import { usePlannerStore } from '../src/stores/plannerStore';
 import { Article } from '../src/types/article';
 
-jest.mock('../src/services/rssService', () => ({ fetchAllArticles: jest.fn() }));
+jest.mock('../src/services/rssService', () => ({
+  fetchAllArticles: jest.fn(),
+  FEED_SOURCES: [{ name: 'Example' }],
+}));
 const fetchMock = jest.mocked(fetchAllArticles);
 
 const article: Article = {

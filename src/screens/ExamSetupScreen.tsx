@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTheme } from '../theme/ThemeContext';
 import { RADIUS, SPACE, TOUCH, TYPE } from '../theme/tokens';
 import { Button } from '../components/ui/Button';
@@ -16,12 +15,12 @@ import { WebDateInput } from '../components/ui/WebDateInput';
 import { useExamStore } from '../stores/examStore';
 import { ExamType } from '../types/exam';
 import { requestNotificationPermission } from '../services/notificationService';
-import { StudyStackParamList } from '../navigation/types';
+import { RootScreenProps } from '../navigation/types';
 import { Alert } from '../utils/alert';
 import { colorName } from '../utils/colorName';
 import { dateKey } from '../utils/dates';
 
-type Props = NativeStackScreenProps<StudyStackParamList, 'ExamSetup'>;
+type Props = RootScreenProps<'ExamSetup'>;
 
 const EXAM_COLORS = ['#6EE7B7', '#60A5FA', '#A78BFA', '#FCD34D', '#FB923C', '#F472B6'];
 
@@ -47,8 +46,13 @@ function getTomorrow(): Date {
 }
 
 export function ExamSetupScreen({ navigation, route }: Props) {
-  const { colors, isDark } = useTheme();
   const examId = route.params?.examId;
+  // The key stops one exam's form from being saved over another.
+  return <ExamForm key={examId ?? 'new'} examId={examId} navigation={navigation} />;
+}
+
+function ExamForm({ examId, navigation }: { examId?: string; navigation: Props['navigation'] }) {
+  const { colors, isDark } = useTheme();
   const existing = useExamStore((s) => (examId ? s.exams.find((e) => e.id === examId) : undefined));
   const addExam = useExamStore((s) => s.addExam);
   const updateExam = useExamStore((s) => s.updateExam);

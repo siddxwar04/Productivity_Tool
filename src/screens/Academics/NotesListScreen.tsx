@@ -1,17 +1,16 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Field } from '../../components/ui/Field';
 import { ListRow } from '../../components/ui/ListRow';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
-import { StudyStackParamList } from '../../navigation/types';
+import { RootScreenProps } from '../../navigation/types';
 import { useNotesStore } from '../../stores/notesStore';
 import { SPACE } from '../../theme/tokens';
 
-type Props = NativeStackScreenProps<StudyStackParamList, 'Notes'>;
+type Props = RootScreenProps<'Notes'>;
 
 /** Below this many notes the whole list is quicker to read than to search. */
 const SEARCH_FROM = 6;

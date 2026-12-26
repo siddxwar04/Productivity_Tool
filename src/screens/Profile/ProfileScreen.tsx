@@ -1,19 +1,19 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { Image, StyleSheet, TouchableOpacity, View } from 'react-native';
 import Constants from 'expo-constants';
 import * as ImagePicker from 'expo-image-picker';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import ViewShot, { ViewShotRef } from 'react-native-view-shot';
 import { Choices } from '../../components/ui/Choices';
 import { ListRow } from '../../components/ui/ListRow';
 import { ProgressBar } from '../../components/ui/ProgressBar';
-import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
+import { ScreenWrapper, TAB_EDGES } from '../../components/ui/ScreenWrapper';
 import { Section } from '../../components/ui/Section';
 import { Text } from '../../components/ui/Text';
 import { getLevelTitle } from '../../constants/milestones';
 import { useStreak } from '../../hooks/useStreak';
-import { ProfileStackParamList } from '../../navigation/types';
+import { TabScreenProps } from '../../navigation/types';
+import { currentFileUri, saveProfilePhoto } from '../../services/resourceFiles';
 import { shareImage, shareText } from '../../services/shareContent';
 import { useAnalyticsStore } from '../../stores/analyticsStore';
 import { useUserProfileStore } from '../../stores/userProfileStore';
@@ -25,7 +25,7 @@ import { Alert } from '../../utils/alert';
 import { formatStudyTime, getInitials } from '../../utils/helpers';
 import { HEADING, SCREEN_TITLE } from '../../utils/typography';
 
-type Props = NativeStackScreenProps<ProfileStackParamList, 'ProfileMain'>;
+type Props = TabScreenProps<'You'>;
 
 const APPEARANCES: { value: AppearanceMode; label: string }[] = [
   { value: 'light', label: 'Light' },
@@ -35,6 +35,7 @@ const APPEARANCES: { value: AppearanceMode; label: string }[] = [
 
 export function ProfileScreen({ navigation }: Props) {
   const { colors, appearance, setAppearance, accentPreset, setAccentPreset } = useTheme();
+  const [photoFailed, setPhotoFailed] = useState(false);
   const shotRef = useRef<ViewShotRef>(null);
 
   const displayName = useUserProfileStore((s) => s.displayName);
@@ -58,7 +59,13 @@ export function ProfileScreen({ navigation }: Props) {
       aspect: [1, 1],
       quality: 0.8,
     });
-    if (!result.canceled && result.assets[0]) setAvatarUri(result.assets[0].uri);
+    if (result.canceled || !result.assets[0]) return;
+    try {
+      setAvatarUri(await saveProfilePhoto(result.assets[0].uri));
+      setPhotoFailed(false);
+    } catch {
+      Alert.alert("Couldn't use that photo", 'Try another one.');
+    }
   };
 
   const shareProgress = async () => {
@@ -73,11 +80,11 @@ export function ProfileScreen({ navigation }: Props) {
   };
 
   return (
-    <ScreenWrapper>
+    <ScreenWrapper edges={TAB_EDGES}>
       <View style={styles.header}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Change profile photo" onPress={pickPhoto}>
-          {avatarUri ? (
-            <Image source={{ uri: avatarUri }} style={styles.photo} />
+          {avatarUri && !photoFailed ? (
+            <Image source={{ uri: currentFileUri(avatarUri) }} onError={() => setPhotoFailed(true)} style={styles.photo} />
           ) : (
             <View style={[styles.photo, styles.noPhoto, { backgroundColor: colors.surfaceSecondary }]}>
               {displayName ? (

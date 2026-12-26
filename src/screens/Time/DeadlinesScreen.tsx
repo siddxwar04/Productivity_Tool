@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Text } from '../../components/ui/Text';
 import { Button } from '../../components/ui/Button';
 import { Choices } from '../../components/ui/Choices';
@@ -14,14 +13,14 @@ import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { Section } from '../../components/ui/Section';
 import { useTheme } from '../../theme/ThemeContext';
 import { SPACE, TYPE } from '../../theme/tokens';
-import { StudyStackParamList } from '../../navigation/types';
+import { RootScreenProps } from '../../navigation/types';
 import { useDeadlinesStore } from '../../stores/deadlinesStore';
 import { useUserProfileStore } from '../../stores/userProfileStore';
 import { Deadline, Subject } from '../../types';
 import { Alert } from '../../utils/alert';
 import { formatDue } from '../../utils/helpers';
 
-type Props = NativeStackScreenProps<StudyStackParamList, 'Deadlines'>;
+type Props = RootScreenProps<'Deadlines'>;
 
 type Filter = 'todo' | 'done';
 
@@ -57,11 +56,13 @@ function DeadlineRow({
   deadline,
   subject,
   onToggle,
+  onEdit,
   onDelete,
 }: {
   deadline: Deadline;
   subject?: Subject;
   onToggle: () => void;
+  onEdit: () => void;
   onDelete: () => void;
 }) {
   const { colors } = useTheme();
@@ -78,13 +79,21 @@ function DeadlineRow({
         accessibilityLabel={`${title}, ${details}`}
         onPress={onToggle}
         activeOpacity={0.6}
-        style={styles.main}
+        style={styles.check}
       >
         <Ionicons
           name={completed ? 'checkmark-circle' : 'ellipse-outline'}
           size={24}
           color={completed ? colors.text : colors.textMuted}
         />
+      </TouchableOpacity>
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={`Edit ${title}`}
+        onPress={onEdit}
+        activeOpacity={0.6}
+        style={styles.main}
+      >
         <View style={styles.text}>
           {completed ? (
             <Mark done>{title}</Mark>
@@ -148,6 +157,7 @@ export function DeadlinesScreen({ navigation }: Props) {
       deadline={d}
       subject={subjects.find((s) => s.id === d.subjectId)}
       onToggle={() => toggle(d)}
+      onEdit={() => navigation.navigate('AddTask', { deadlineId: d.id })}
       onDelete={() => confirmDelete(d)}
     />
   );
@@ -199,6 +209,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1 },
   // Lines the icon up with the right edge, not its padding.
   delete: { marginRight: -13 },
+  check: { width: 44, minHeight: 60, justifyContent: 'center' },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: SPACE.md, paddingVertical: SPACE.md },
   text: { flex: 1 },
   title: { fontSize: TYPE.body, lineHeight: 24, fontWeight: '600' },

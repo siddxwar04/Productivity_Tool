@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Button } from '../../components/ui/Button';
+import { Choices } from '../../components/ui/Choices';
 import { Field } from '../../components/ui/Field';
 import { IconButton } from '../../components/ui/IconButton';
 import { ListRow } from '../../components/ui/ListRow';
@@ -11,14 +11,16 @@ import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { Section } from '../../components/ui/Section';
 import { Stepper } from '../../components/ui/Stepper';
 import { Text } from '../../components/ui/Text';
-import { ProfileStackParamList } from '../../navigation/types';
+import { RootScreenProps } from '../../navigation/types';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useUserProfileStore } from '../../stores/userProfileStore';
 import { useTheme } from '../../theme/ThemeContext';
 import { SPACE, TYPE } from '../../theme/tokens';
 import { formatStudyTime } from '../../utils/helpers';
 
-type Props = NativeStackScreenProps<ProfileStackParamList, 'FocusSettings'>;
+type Props = RootScreenProps<'FocusSettings'>;
+
+const APP_IDEAS = ['Instagram', 'TikTok', 'YouTube', 'X'];
 
 const minutes = (value: number) => `${value} min`;
 
@@ -34,6 +36,7 @@ export function FocusSettingsScreen({ navigation }: Props) {
   const [newApp, setNewApp] = useState('');
 
   const name = newApp.trim();
+  const ideas = APP_IDEAS.filter((app) => !apps.includes(app));
   const add = () => {
     if (name && !apps.includes(name)) addApp(name);
     setNewApp('');
@@ -68,6 +71,11 @@ export function FocusSettingsScreen({ navigation }: Props) {
             }
           />
         ))}
+        {ideas.length > 0 && (
+          <View style={styles.ideas}>
+            <Choices label="Suggestions" options={ideas.map((app) => ({ value: app, label: app }))} value={undefined} onChange={addApp} />
+          </View>
+        )}
         <View style={styles.add}>
           <View style={styles.input}>
             <Field label="App name" hideLabel placeholder="App name" value={newApp} onChangeText={setNewApp} onSubmitEditing={add} maxLength={30} />
@@ -88,6 +96,7 @@ export function FocusSettingsScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   note: { fontSize: TYPE.body, lineHeight: 21, marginBottom: SPACE.sm },
+  ideas: { marginTop: SPACE.sm },
   add: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACE.sm, marginTop: SPACE.lg },
   input: { flex: 1 },
   tip: { flexDirection: 'row', gap: SPACE.md, borderTopWidth: 1, paddingTop: SPACE.lg, marginTop: SPACE.sm },

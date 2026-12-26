@@ -1,6 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Alert } from '../../utils/alert';
 import { SPACE } from '../../theme/tokens';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
@@ -10,7 +9,7 @@ import { Choices } from '../../components/ui/Choices';
 import { ListRow } from '../../components/ui/ListRow';
 import { usePlannerStore } from '../../stores/plannerStore';
 import { useUserProfileStore } from '../../stores/userProfileStore';
-import { StudyStackParamList } from '../../navigation/types';
+import { RootScreenProps } from '../../navigation/types';
 import { DayPicker } from '../../components/planner/DayPicker';
 import { PlannerAnalyticsPanel } from '../../components/planner/PlannerAnalyticsPanel';
 import { PlannerGrid } from '../../components/planner/PlannerGrid';
@@ -25,7 +24,7 @@ import {
 import { computeWeeklyAnalytics, getSubjectLabel } from '../../services/planner/plannerUtils';
 import { PlannerBlock } from '../../types';
 
-type Props = NativeStackScreenProps<StudyStackParamList, 'Planner'>;
+type Props = RootScreenProps<'Planner'>;
 
 /** Below this, seven readable day columns don't fit. */
 const WEEK_MIN_WIDTH = 760;
@@ -50,6 +49,7 @@ export function PlannerScreen({ navigation }: Props) {
 
   const [viewMode, setViewMode] = useState<PlannerViewMode>(width < WEEK_MIN_WIDTH ? 'day' : 'week');
   const [selectedDay, setSelectedDay] = useState(() => new Date().getDay());
+  const [showHour, setShowHour] = useState<number>();
   const [editorVisible, setEditorVisible] = useState(false);
   const [editingBlock, setEditingBlock] = useState<PlannerBlock | null>(null);
 
@@ -67,8 +67,20 @@ export function PlannerScreen({ navigation }: Props) {
     setEditingBlock(null);
   };
 
-  const handleSave = (input: PlannerBlockInput): boolean =>
-    editingBlock ? updateBlock(editingBlock.id, input) : addBlock(input).length > 0;
+  const chooseDay = (day: number) => {
+    setSelectedDay(day);
+    setShowHour(undefined);
+  };
+
+  const handleSave = (input: PlannerBlockInput): boolean => {
+    const saved = editingBlock ? updateBlock(editingBlock.id, input) : addBlock(input).length > 0;
+    if (saved) {
+      // Show where it went, even if it's on another day.
+      setSelectedDay(input.dayOfWeek);
+      setShowHour(input.startHour);
+    }
+    return saved;
+  };
 
   const handleMove = useCallback(
     (blockId: string, dayOfWeek: number, startHour: number, startMinute: number) => {
@@ -116,7 +128,7 @@ export function PlannerScreen({ navigation }: Props) {
 
       <View style={styles.choices}>
         <Choices label="View" options={VIEWS} value={viewMode} onChange={setViewMode} fill />
-        {viewMode === 'day' && <DayPicker value={selectedDay} onChange={setSelectedDay} />}
+        {viewMode === 'day' && <DayPicker value={selectedDay} onChange={chooseDay} />}
       </View>
 
       {offGrid.map((block) => (
@@ -133,6 +145,7 @@ export function PlannerScreen({ navigation }: Props) {
         key={days.join()}
         days={days}
         blocks={blocks}
+        showHour={showHour}
         onBlockPress={openEditor}
         onBlockMove={handleMove}
       />

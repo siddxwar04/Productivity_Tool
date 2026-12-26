@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTheme } from '../../theme/ThemeContext';
 import { RADIUS, SPACE } from '../../theme/tokens';
 import { Choices } from '../../components/ui/Choices';
@@ -9,7 +8,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { ListRow } from '../../components/ui/ListRow';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
-import { ProgressStackParamList } from '../../navigation/types';
+import { RootScreenProps } from '../../navigation/types';
 import {
   getYouTubeThumbnail,
   WELLNESS_VIDEO_CATEGORIES,
@@ -17,7 +16,7 @@ import {
   WellnessVideoCategory,
 } from '../../services/wellnessVideos';
 
-type Props = NativeStackScreenProps<ProgressStackParamList, 'Yoga'>;
+type Props = RootScreenProps<'Yoga'>;
 type Filter = WellnessVideoCategory | 'All';
 
 const FILTERS = (['All', ...WELLNESS_VIDEO_CATEGORIES] as Filter[]).map((value) => ({ value, label: value }));

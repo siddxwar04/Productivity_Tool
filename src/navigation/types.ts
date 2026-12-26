@@ -1,11 +1,23 @@
-import { NavigatorScreenParams } from '@react-navigation/native';
+import { CompositeScreenProps } from '@react-navigation/native';
+import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-export type StudyStackParamList = {
-  StudyHub: undefined;
+export type MainTabParamList = {
+  Today: undefined;
+  Study: undefined;
+  Progress: undefined;
+  You: undefined;
+};
+
+/** Everything except the four tabs opens above them, so Back returns to wherever it was opened from. */
+export type RootStackParamList = {
+  Onboarding: undefined;
+  MainTabs: undefined;
+  // Study
   Pomodoro: undefined;
   Planner: undefined;
   Deadlines: undefined;
-  AddTask: undefined;
+  AddTask: { deadlineId?: string } | undefined;
   ExamSetup: { examId?: string } | undefined;
   Notes: undefined;
   NoteEditor: { noteId?: string };
@@ -14,23 +26,32 @@ export type StudyStackParamList = {
   Review: { deckId: string };
   Grades: undefined;
   Resources: undefined;
+  ResourceViewer: { title: string; type: 'pdf' | 'image'; localUri: string };
   SmartSchedule: undefined;
   StudyBuddy: undefined;
   Articles: undefined;
   ArticleViewer: { url: string; title: string };
-  ResourceViewer: { title: string; type: 'pdf' | 'image'; localUri: string };
-};
-
-export type ProgressStackParamList = {
-  ProgressMain: undefined;
+  // Progress
   Habits: undefined;
   Milestones: undefined;
-  Mood: undefined;
+  LogMood: undefined;
   Sleep: undefined;
   Breaks: undefined;
   Yoga: undefined;
   YogaPlayer: { videoId: string; title: string };
+  // You
+  Details: undefined;
+  FocusSettings: undefined;
+  Notifications: undefined;
+  Data: undefined;
 };
+
+export type RootScreenProps<Name extends keyof RootStackParamList> = NativeStackScreenProps<RootStackParamList, Name>;
+
+export type TabScreenProps<Name extends keyof MainTabParamList> = CompositeScreenProps<
+  BottomTabScreenProps<MainTabParamList, Name>,
+  NativeStackScreenProps<RootStackParamList>
+>;
 
 export type SocialStackParamList = {
   SocialHub: undefined;
@@ -38,25 +59,4 @@ export type SocialStackParamList = {
   Peers: undefined;
   Leaderboard: undefined;
   Friends: undefined;
-};
-
-export type ProfileStackParamList = {
-  ProfileMain: undefined;
-  Details: undefined;
-  FocusSettings: undefined;
-  Notifications: undefined;
-  Data: undefined;
-};
-
-export type RootStackParamList = {
-  Onboarding: undefined;
-  MainTabs: undefined;
-  LogMood: undefined;
-};
-
-export type MainTabParamList = {
-  Today: undefined;
-  Study: NavigatorScreenParams<StudyStackParamList>;
-  Progress: NavigatorScreenParams<ProgressStackParamList>;
-  You: NavigatorScreenParams<ProfileStackParamList>;
 };

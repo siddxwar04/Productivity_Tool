@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTheme } from '../../theme/ThemeContext';
 import { SPACE, TYPE } from '../../theme/tokens';
 import { Button } from '../../components/ui/Button';
@@ -13,13 +12,13 @@ import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { Section } from '../../components/ui/Section';
 import { Text } from '../../components/ui/Text';
 import { useSleepStore } from '../../stores/sleepStore';
-import { ProgressStackParamList } from '../../navigation/types';
+import { RootScreenProps } from '../../navigation/types';
 import { SleepEntry } from '../../types';
 import { todayKey } from '../../utils/helpers';
 import { formatMoodRelativeDate, MOOD_LABELS } from '../../utils/moodHelpers';
 import { HEADING } from '../../utils/typography';
 
-type Props = NativeStackScreenProps<ProgressStackParamList, 'Sleep'>;
+type Props = RootScreenProps<'Sleep'>;
 type Quality = SleepEntry['quality'];
 
 const MIN_HOURS = 3;

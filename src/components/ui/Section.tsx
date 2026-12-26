@@ -16,7 +16,7 @@ export function Section({ title, action, children }: SectionProps) {
   return (
     <View style={styles.section}>
       <View style={styles.head}>
-        <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
+        <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header" aria-level={2}>
           {title}
         </Text>
         {action && (

@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTheme } from '../../theme/ThemeContext';
 import { SPACE, TYPE } from '../../theme/tokens';
 import { Button } from '../../components/ui/Button';
@@ -12,9 +11,9 @@ import { Text } from '../../components/ui/Text';
 import { useCountdown } from '../../hooks/useCountdown';
 import { formatClock } from '../../services/focus/focusTimer';
 import { useSettingsStore } from '../../stores/settingsStore';
-import { ProgressStackParamList } from '../../navigation/types';
+import { RootScreenProps } from '../../navigation/types';
 
-type Props = NativeStackScreenProps<ProgressStackParamList, 'Breaks'>;
+type Props = RootScreenProps<'Breaks'>;
 
 export function BreaksScreen({ navigation }: Props) {
   const { colors } = useTheme();

@@ -1,19 +1,16 @@
 import React, { useMemo } from 'react';
 import { StyleSheet } from 'react-native';
-import { CompositeNavigationProp, useNavigation } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ExamCountdownCard } from '../../components/ui/ExamCountdownCard';
 import { ListRow } from '../../components/ui/ListRow';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
-import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
+import { ScreenWrapper, TAB_EDGES } from '../../components/ui/ScreenWrapper';
 import { Section } from '../../components/ui/Section';
 import { Text } from '../../components/ui/Text';
 import { WeekChart } from '../../components/ui/WeekChart';
 import { visibleMilestones } from '../../constants/milestones';
 import { useStreak } from '../../hooks/useStreak';
-import { MainTabParamList, ProgressStackParamList } from '../../navigation/types';
+import { TabScreenProps } from '../../navigation/types';
 import { useAnalyticsStore } from '../../stores/analyticsStore';
 import { useExamStore } from '../../stores/examStore';
 import { useHabitsStore } from '../../stores/habitsStore';
@@ -30,11 +27,6 @@ import { summarizeTopics } from '../../utils/topics';
 import { summarizeWeek, WeekSummary } from '../../utils/weekSummary';
 import { HEADING } from '../../utils/typography';
 
-type ProgressNav = CompositeNavigationProp<
-  NativeStackNavigationProp<ProgressStackParamList, 'ProgressMain'>,
-  BottomTabNavigationProp<MainTabParamList>
->;
-
 const days = (count: number) => `${count} ${count === 1 ? 'day' : 'days'}`;
 
 function compareWeeks({ minutes, previousMinutes }: WeekSummary): string {
@@ -45,9 +37,8 @@ function compareWeeks({ minutes, previousMinutes }: WeekSummary): string {
   return `${base}, ${formatStudyTime(Math.abs(change))} ${change > 0 ? 'more' : 'less'} than the 7 before`;
 }
 
-export function ProgressScreen() {
+export function ProgressScreen({ navigation }: TabScreenProps<'Progress'>) {
   const { colors } = useTheme();
-  const navigation = useNavigation<ProgressNav>();
   const today = dateKey();
 
   const history = useAnalyticsStore((s) => s.dailyHistory);
@@ -72,12 +63,12 @@ export function ProgressScreen() {
   const exams = useExamStore((s) => s.exams);
   const nextExam = useMemo(() => useExamStore.getState().getNextExam(), [exams]);
   const openExam = (examId?: string) =>
-    navigation.navigate('Study', { screen: 'ExamSetup', params: examId ? { examId } : undefined, initial: false });
+    navigation.navigate('ExamSetup', examId ? { examId } : undefined);
 
   const hasHistory = totalHours > 0;
 
   return (
-    <ScreenWrapper>
+    <ScreenWrapper edges={TAB_EDGES}>
       <ScreenHeader title="Progress" />
 
       {hasHistory ? (
@@ -92,7 +83,7 @@ export function ProgressScreen() {
           body="Finish a focus session and your days, streak and totals show up here."
           action={{
             label: 'Start a session',
-            onPress: () => navigation.navigate('Study', { screen: 'Pomodoro', initial: false }),
+            onPress: () => navigation.navigate('Pomodoro'),
           }}
         />
       )}
@@ -147,7 +138,7 @@ export function ProgressScreen() {
         <ListRow
           title="Mood"
           value={mood ? MOOD_LABELS[mood.mood] : 'Not logged today'}
-          onPress={() => navigation.navigate('Mood')}
+          onPress={() => navigation.navigate('LogMood')}
         />
         <ListRow
           title="Sleep"

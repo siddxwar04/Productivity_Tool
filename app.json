@@ -36,7 +36,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Nexara uses the photos you choose for your profile picture and saved resources."
+          "photosPermission": "Nexara uses the photos you choose for your profile picture and saved resources.",
+          "cameraPermission": false,
+          "microphonePermission": false
         }
       ],
       "expo-font",

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../ui/Text';
 import { PlannerBlock } from '../../types';
@@ -18,6 +18,8 @@ interface PlannerGridProps {
   /** One day fills the width. Several sit side by side and scroll sideways when they don't fit. */
   days: readonly number[];
   blocks: PlannerBlock[];
+  /** Scroll here instead of to the working hours, for example to a block that was just added. */
+  showHour?: number;
   onBlockPress: (block: PlannerBlock) => void;
   onBlockMove: (blockId: string, dayOfWeek: number, startHour: number, startMinute: number) => void;
 }
@@ -27,7 +29,7 @@ const MIN_COLUMN_WIDTH = 96;
 const GRID_HEIGHT = PLANNER_HOURS.length * PLANNER_ROW_HEIGHT;
 const WORKDAY_START = 8;
 
-export function PlannerGrid({ days, blocks, onBlockPress, onBlockMove }: PlannerGridProps) {
+export function PlannerGrid({ days, blocks, showHour, onBlockPress, onBlockMove }: PlannerGridProps) {
   const { colors } = useTheme();
   const [width, setWidth] = useState(0);
   const verticalRef = useRef<ScrollView>(null);
@@ -50,12 +52,26 @@ export function PlannerGrid({ days, blocks, onBlockPress, onBlockMove }: Planner
     [blocks],
   );
 
+  const scrollToHour = (hour: number) =>
+    verticalRef.current?.scrollTo({
+      y: Math.max(0, hour - PLANNER_START_HOUR) * PLANNER_ROW_HEIGHT + 2,
+      animated: false,
+    });
+
   const showWorkingHours = () => {
+    if (showHour !== undefined) {
+      scrollToHour(showHour - 1);
+      return;
+    }
     let hour = Math.min(WORKDAY_START, ...visible.map((b) => b.startHour));
     // Later in the day, today opens near the current time instead.
     if (single && days[0] === today && nowOnGrid) hour = Math.max(hour, Math.floor(nowHours) - 3);
-    verticalRef.current?.scrollTo({ y: (hour - PLANNER_START_HOUR) * PLANNER_ROW_HEIGHT + 2, animated: false });
+    scrollToHour(hour);
   };
+
+  useEffect(() => {
+    if (showHour !== undefined) scrollToHour(showHour - 1);
+  }, [showHour]);
 
   const showToday = () => {
     const index = days.indexOf(today);

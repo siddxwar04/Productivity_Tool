@@ -1,21 +1,23 @@
 import React, { createElement, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, StyleSheet, View } from 'react-native';
+import Constants from 'expo-constants';
 import { WebView } from 'react-native-webview';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTheme } from '../../theme/ThemeContext';
 import { RADIUS, SPACE } from '../../theme/tokens';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
-import { ProgressStackParamList } from '../../navigation/types';
+import { RootScreenProps } from '../../navigation/types';
 import { getYouTubeEmbedUrl } from '../../services/wellnessVideos';
 import { Alert } from '../../utils/alert';
 
-type Props = NativeStackScreenProps<ProgressStackParamList, 'YogaPlayer'>;
+type Props = RootScreenProps<'YogaPlayer'>;
 
 /** An iframe never reports a failed load, so browsers are asked directly. Undefined on phones. */
 const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+
+const APP_REFERER = `https://${Constants.expoConfig?.slug ?? 'nexara'}`;
 
 export function YogaPlayerScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
@@ -59,7 +61,8 @@ export function YogaPlayerScreen({ navigation, route }: Props) {
               })
             ) : (
               <WebView
-                source={{ uri: embedUrl }}
+                // YouTube refuses embeds that don't say which app they are in.
+                source={{ uri: embedUrl, headers: { Referer: APP_REFERER } }}
                 style={styles.video}
                 onLoadEnd={() => setLoading(false)}
                 onError={() => setFailed(true)}

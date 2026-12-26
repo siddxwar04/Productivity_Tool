@@ -1,17 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AppState, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { AppState, StyleSheet, View } from 'react-native';
 import { IconButton } from '../../components/ui/IconButton';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { Text, TextInput } from '../../components/ui/Text';
-import { StudyStackParamList } from '../../navigation/types';
+import { RootScreenProps } from '../../navigation/types';
 import { useNotesStore } from '../../stores/notesStore';
 import { useTheme } from '../../theme/ThemeContext';
 import { SPACE, TOUCH, TYPE } from '../../theme/tokens';
 import { Alert } from '../../utils/alert';
 import { SECTION_HEADING } from '../../utils/typography';
 
-type Props = NativeStackScreenProps<StudyStackParamList, 'NoteEditor'>;
+type Props = RootScreenProps<'NoteEditor'>;
 
 const CONTENT_MAX = 5000;
 const SAVE_DELAY_MS = 500;
@@ -38,9 +37,31 @@ function Editor({ noteId, onClose }: { noteId?: string; onClose: () => void }) {
   const isEmpty = !title.trim() && !content.trim();
   const isSaved = title === saved.title && content === saved.content;
 
+  /** The stored note, if another browser tab changed it since this editor last read or saved it. */
+  const changedElsewhere = () => {
+    const note = savedId.current ? useNotesStore.getState().getNote(savedId.current) : undefined;
+    return note && (note.title !== saved.title || note.content !== saved.content) ? note : undefined;
+  };
+
+  const adoptOtherTab = () => {
+    const note = isSaved ? changedElsewhere() : undefined;
+    if (!note) return;
+    setSaved({ title: note.title, content: note.content });
+    setTitle(note.title);
+    setContent(note.content);
+  };
+
   const save = () => {
     if (deleted.current || isSaved) return;
     const store = useNotesStore.getState();
+    if (changedElsewhere()) {
+      // Both versions matter, so this one becomes a note of its own.
+      const copyTitle = `${title.trim() || 'Untitled'} (copy)`;
+      savedId.current = store.addNote({ title: copyTitle, content });
+      setSaved({ title: copyTitle, content });
+      setTitle(copyTitle);
+      return;
+    }
     if (savedId.current && store.getNote(savedId.current)) {
       if (isEmpty && !noteId) {
         // A new note that was typed and then cleared shouldn't leave a blank one behind.
@@ -56,9 +77,13 @@ function Editor({ noteId, onClose }: { noteId?: string; onClose: () => void }) {
   };
 
   const latestSave = useRef(save);
+  const latestAdopt = useRef(adoptOtherTab);
   useEffect(() => {
     latestSave.current = save;
+    latestAdopt.current = adoptOtherTab;
   });
+
+  useEffect(() => useNotesStore.subscribe(() => latestAdopt.current()), []);
 
   useEffect(() => {
     const timer = setTimeout(() => latestSave.current(), SAVE_DELAY_MS);
@@ -106,7 +131,7 @@ function Editor({ noteId, onClose }: { noteId?: string; onClose: () => void }) {
         {(noteId || !isEmpty) && <IconButton icon="trash-outline" label="Delete note" onPress={confirmDelete} />}
       </View>
 
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={styles.flex}>
         <TextInput
           accessibilityLabel="Title"
           style={[styles.title, { color: colors.text, borderBottomColor: colors.border }]}
@@ -139,7 +164,7 @@ function Editor({ noteId, onClose }: { noteId?: string; onClose: () => void }) {
               : `${wordCount} ${wordCount === 1 ? 'word' : 'words'}`}
           </Text>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </ScreenWrapper>
   );
 }

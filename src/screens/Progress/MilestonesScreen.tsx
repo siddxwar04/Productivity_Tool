@@ -1,17 +1,16 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Mark } from '../../components/ui/Mark';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { Text } from '../../components/ui/Text';
 import { visibleMilestones } from '../../constants/milestones';
-import { ProgressStackParamList } from '../../navigation/types';
+import { RootScreenProps } from '../../navigation/types';
 import { useRewardsStore } from '../../stores/rewardsStore';
 import { useTheme } from '../../theme/ThemeContext';
 import { SPACE, TYPE } from '../../theme/tokens';
 
-type Props = NativeStackScreenProps<ProgressStackParamList, 'Milestones'>;
+type Props = RootScreenProps<'Milestones'>;
 
 export function MilestonesScreen({ navigation }: Props) {
   const { colors } = useTheme();

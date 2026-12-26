@@ -4,7 +4,6 @@ import { Text } from '../components/ui/Text';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFocusLockStore } from '../stores/focusLockStore';
 import { useTheme } from '../theme/ThemeContext';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -19,9 +18,6 @@ const ICONS: Record<string, { on: IconName; off: IconName }> = {
 export function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const focusing = useFocusLockStore((s) => s.isFocusLocked);
-
-  if (focusing) return null;
 
   return (
     <View

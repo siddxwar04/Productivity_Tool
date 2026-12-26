@@ -1,8 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { ProgressStackParamList, RootStackParamList } from '../../navigation/types';
+import { RootScreenProps } from '../../navigation/types';
 import { useTheme } from '../../theme/ThemeContext';
 import { RADIUS, SPACE, TYPE } from '../../theme/tokens';
 import { MoodFace } from '../../components/mood/MoodFace';
@@ -18,9 +17,7 @@ import { Text } from '../../components/ui/Text';
 import { useMoodStore } from '../../stores/moodStore';
 import { formatMoodRelativeDate, MOOD_LABELS, MoodLevel } from '../../utils/moodHelpers';
 
-type Props =
-  | NativeStackScreenProps<ProgressStackParamList, 'Mood'>
-  | NativeStackScreenProps<RootStackParamList, 'LogMood'>;
+type Props = RootScreenProps<'LogMood'>;
 
 const NOTE_MAX = 200;
 const MOOD_LEVELS: MoodLevel[] = [1, 2, 3, 4, 5];
@@ -84,10 +81,7 @@ export function LogMoodScreen({ navigation }: Props) {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.flex, { backgroundColor: colors.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <>
       <ScreenWrapper>
         <ScreenHeader
           title="How are you feeling?"
@@ -133,7 +127,7 @@ export function LogMoodScreen({ navigation }: Props) {
           )}
         </Section>
       </ScreenWrapper>
-    </KeyboardAvoidingView>
+    </>
   );
 }
 

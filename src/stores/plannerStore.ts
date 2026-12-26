@@ -79,8 +79,6 @@ export const usePlannerStore = create<PlannerState>()(
           const startMinutes = source.startHour * 60 + source.startMinute + offsetMinutes;
           const newId = get().addBlock({
             ...source,
-            title: `${source.title} (copy)`,
-            subject: `${source.subject ?? source.title} (copy)`,
             startHour: Math.floor(startMinutes / 60),
             startMinute: startMinutes % 60,
             completed: false,

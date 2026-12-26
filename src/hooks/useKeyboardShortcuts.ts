@@ -17,7 +17,7 @@ export function useKeyboardShortcuts(shortcuts: Record<string, () => void>, enab
       const action = latest.current[event.key];
       const target = event.target as HTMLElement | null;
       // Space already presses a focused button; handling it here too would press it twice.
-      const onControl = target?.closest('input, textarea, button, a, [role="button"], [role="tab"]');
+      const onControl = target?.closest('input, textarea, button, a, [role="button"], [role="tab"], [role="radio"], [role="checkbox"]');
       if (!action || (onControl && event.key === ' ')) return;
       event.preventDefault();
       action();

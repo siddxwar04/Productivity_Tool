@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Text } from '../../components/ui/Text';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -8,7 +7,7 @@ import { ListRow } from '../../components/ui/ListRow';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { clockLabel } from '../../components/planner/plannerTime';
-import { StudyStackParamList } from '../../navigation/types';
+import { RootScreenProps } from '../../navigation/types';
 import { blockStartMinutes, formatDuration } from '../../services/planner/plannerUtils';
 import { generateSmartSchedule } from '../../services/smartScheduleService';
 import { usePlannerStore } from '../../stores/plannerStore';
@@ -16,7 +15,7 @@ import { useTheme } from '../../theme/ThemeContext';
 import { SPACE, TYPE } from '../../theme/tokens';
 import { Alert } from '../../utils/alert';
 
-type Props = NativeStackScreenProps<StudyStackParamList, 'SmartSchedule'>;
+type Props = RootScreenProps<'SmartSchedule'>;
 
 export function SmartScheduleScreen({ navigation }: Props) {
   const { colors } = useTheme();

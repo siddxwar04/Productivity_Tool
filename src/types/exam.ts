@@ -23,7 +23,7 @@ export const getDaysLeft = (examDate: string): number => {
   today.setHours(0, 0, 0, 0);
   const exam = new Date(examDate);
   exam.setHours(0, 0, 0, 0);
-  return Math.max(0, Math.ceil(
+  return Math.max(0, Math.round(
     (exam.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
   ));
 };

@@ -14,11 +14,16 @@ function prefersDark(): boolean {
   return Appearance.getColorScheme() === 'dark';
 }
 
+interface Props extends React.PropsWithChildren {
+  /** Shown as "Go back" when there is somewhere to go back to. */
+  onLeave?: () => void;
+}
+
 /**
  * Shows a way back when a screen crashes, instead of a blank app.
  * Uses system text and plain colours, because the theme or fonts may be what failed.
  */
-export class ErrorBoundary extends React.Component<React.PropsWithChildren, State> {
+export class ErrorBoundary extends React.Component<Props, State> {
   state: State = { failed: false };
 
   static getDerivedStateFromError(): State {
@@ -50,6 +55,11 @@ export class ErrorBoundary extends React.Component<React.PropsWithChildren, Stat
           >
             <Text style={[styles.buttonText, { color: colors.onPrimary }]}>Try again</Text>
           </TouchableOpacity>
+          {this.props.onLeave && (
+            <TouchableOpacity accessibilityRole="button" onPress={this.props.onLeave} style={styles.button}>
+              <Text style={[styles.buttonText, { color: colors.text }]}>Go back</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </View>
     );

@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useIsFocused } from '@react-navigation/native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Button } from '../../components/ui/Button';
 import { Choices } from '../../components/ui/Choices';
 import { Field } from '../../components/ui/Field';
@@ -12,7 +11,7 @@ import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { Text } from '../../components/ui/Text';
 import { useCountdown } from '../../hooks/useCountdown';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
-import { StudyStackParamList } from '../../navigation/types';
+import { RootScreenProps } from '../../navigation/types';
 import {
   formatClock,
   phaseMinutes,
@@ -33,7 +32,7 @@ import { dateKey } from '../../utils/dates';
 import { formatStudyTime } from '../../utils/helpers';
 import { SECTION_HEADING } from '../../utils/typography';
 
-type Props = NativeStackScreenProps<StudyStackParamList, 'Pomodoro'>;
+type Props = RootScreenProps<'Pomodoro'>;
 
 const PHASES: { value: PomodoroPhase; label: string }[] = [
   { value: 'work', label: 'Focus' },
@@ -161,11 +160,16 @@ export function PomodoroScreen({ navigation }: Props) {
         : 'Paused';
 
   const justFinished =
-    idle && !isWork && lastSession && Date.now() - lastSession.endedAt < JUST_FINISHED_MS
+    idle && lastSession && Date.now() - lastSession.endedAt < JUST_FINISHED_MS
       ? lastSession
       : null;
 
   const clock = formatClock(leftMs);
+  const pageTitle = idle ? 'Focus session' : `${clock} ${isWork ? label || 'Focus' : 'Break'}`;
+  useEffect(() => {
+    if (Platform.OS === 'web') navigation.setOptions({ title: pageTitle });
+  }, [navigation, pageTitle]);
+
   // Fills the width on phones without letting "120:00" run off a small one.
   const clockSize = Math.min(104, (Math.min(width, 640) - SPACE.gutter * 2) / (clock.length * 0.6));
   const clockStyle = { fontSize: clockSize, lineHeight: clockSize * 1.15, fontVariant: ['tabular-nums' as const] };
@@ -229,6 +233,7 @@ export function PomodoroScreen({ navigation }: Props) {
           progress={idle ? 0 : 1 - leftMs / durationMs}
           label={`${clock} left`}
           style={clockStyle}
+          maxFontSizeMultiplier={1}
         >
           {clock}
         </HighlightText>

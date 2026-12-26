@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Article, ArticleCategory } from '../types/article';
 import { BUILT_IN_ARTICLES, isBuiltIn } from '../data/fallbackArticles';
 import { mergeArticles } from '../services/articleMergeService';
-import { fetchAllArticles } from '../services/rssService';
+import { FEED_SOURCES, fetchAllArticles } from '../services/rssService';
 
 const CACHE_DURATION_MS = 30 * 60 * 1000;
 const MIN_REFRESH_GAP_MS = 5000;
@@ -23,6 +23,12 @@ interface ArticleState {
 
 function resolveArticles(remote: Article[]): Article[] {
   return mergeArticles(remote, BUILT_IN_ARTICLES);
+}
+
+/** Saved articles from sites that couldn't be reached this time. */
+function savedFromMissing(saved: Article[], remote: Article[]): Article[] {
+  const reached = new Set(remote.map((a) => a.source));
+  return saved.filter((a) => FEED_SOURCES.some((f) => f.name === a.source) && !reached.has(a.source));
 }
 
 let inFlightFetch: Promise<void> | null = null;
@@ -59,7 +65,7 @@ export const useArticleStore = create<ArticleState>()(
             const remote = await fetchAllArticles();
             if (remote.length === 0) throw new Error('No feed could be read');
             set({
-              articles: resolveArticles(remote),
+              articles: resolveArticles([...remote, ...savedFromMissing(get().articles, remote)]),
               isLoading: false,
               lastFetched: Date.now(),
               error: null,

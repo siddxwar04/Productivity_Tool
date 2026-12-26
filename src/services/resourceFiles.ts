@@ -1,10 +1,55 @@
 import * as FileSystem from 'expo-file-system/legacy';
+import { Platform } from 'react-native';
 import { generateId } from '../utils/helpers';
+import { EXPORT_FILES } from './saveTextFile';
 
 // documentDirectory is null on web — guard every FileSystem call
 const RESOURCES_DIR = FileSystem.documentDirectory
   ? `${FileSystem.documentDirectory}resources/`
   : null;
+
+const PHOTO_DIR = FileSystem.documentDirectory ? `${FileSystem.documentDirectory}profile/` : null;
+const PHOTO_SIZE = 256;
+
+/** iOS moves the app's folder on every update, so a saved path is looked up again in today's folder. */
+export function currentFileUri(uri: string): string {
+  const inApp = uri.match(/\/((?:resources|profile)\/[^/]+)$/);
+  return inApp && uri.startsWith('file:') && FileSystem.documentDirectory
+    ? `${FileSystem.documentDirectory}${inApp[1]}`
+    : uri;
+}
+
+/** The picker only lends us its file. Keeps a copy: a file on phones, a small embedded picture on web. */
+export async function saveProfilePhoto(uri: string): Promise<string> {
+  if (Platform.OS === 'web') {
+    const picture = await createImageBitmap(await (await fetch(uri)).blob());
+    const side = Math.min(picture.width, picture.height);
+    const canvas = document.createElement('canvas');
+    canvas.width = PHOTO_SIZE;
+    canvas.height = PHOTO_SIZE;
+    canvas
+      .getContext('2d')
+      ?.drawImage(picture, (picture.width - side) / 2, (picture.height - side) / 2, side, side, 0, 0, PHOTO_SIZE, PHOTO_SIZE);
+    return canvas.toDataURL('image/jpeg', 0.85);
+  }
+  if (!PHOTO_DIR) return uri;
+  await FileSystem.deleteAsync(PHOTO_DIR, { idempotent: true });
+  await FileSystem.makeDirectoryAsync(PHOTO_DIR, { intermediates: true });
+  const dest = `${PHOTO_DIR}${generateId()}.${extensionFromUri(uri, 'jpg')}`;
+  await FileSystem.copyAsync({ from: uri, to: dest });
+  return dest;
+}
+
+/** Everything Nexara has written outside its settings: added files, the photo and past exports. */
+export async function deleteStoredFiles(): Promise<void> {
+  const { cacheDirectory } = FileSystem;
+  const exported = cacheDirectory ? EXPORT_FILES.map((name) => `${cacheDirectory}${name}`) : [];
+  await Promise.all(
+    [RESOURCES_DIR, PHOTO_DIR, ...exported].map((path) =>
+      path ? FileSystem.deleteAsync(path, { idempotent: true }) : undefined,
+    ),
+  );
+}
 
 async function ensureDir() {
   if (!RESOURCES_DIR) return;
@@ -35,10 +80,7 @@ export async function saveResourceFile(sourceUri: string, kind: 'pdf' | 'image')
 export async function deleteResourceFile(localUri?: string) {
   if (!localUri || !RESOURCES_DIR) return;
   try {
-    const info = await FileSystem.getInfoAsync(localUri);
-    if (info.exists) {
-      await FileSystem.deleteAsync(localUri, { idempotent: true });
-    }
+    await FileSystem.deleteAsync(currentFileUri(localUri), { idempotent: true });
   } catch {
     // ignore missing files
   }

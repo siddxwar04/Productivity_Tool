@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Modal, Pressable, StyleSheet, TouchableOpacity, View } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Text } from '../../components/ui/Text';
 import { Button } from '../../components/ui/Button';
 import { Choices } from '../../components/ui/Choices';
@@ -8,8 +7,9 @@ import { Field } from '../../components/ui/Field';
 import { IconButton } from '../../components/ui/IconButton';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
+import { useDialogLabel } from '../../hooks/useDialogLabel';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import { StudyStackParamList } from '../../navigation/types';
+import { RootScreenProps } from '../../navigation/types';
 import { useDeadlinesStore } from '../../stores/deadlinesStore';
 import { useUserProfileStore } from '../../stores/userProfileStore';
 import { useTheme } from '../../theme/ThemeContext';
@@ -17,7 +17,7 @@ import { RADIUS, SPACE, TYPE } from '../../theme/tokens';
 import { Deadline } from '../../types';
 import { SECTION_HEADING } from '../../utils/typography';
 
-type Props = NativeStackScreenProps<StudyStackParamList, 'AddTask'>;
+type Props = RootScreenProps<'AddTask'>;
 
 type Priority = Deadline['priority'];
 type QuickDate = 'today' | 'tomorrow' | 'nextWeek' | 'pick';
@@ -67,6 +67,7 @@ interface CalendarModalProps {
 function CalendarModal({ selected, onClose, onSelect }: CalendarModalProps) {
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
+  const dialogRef = useDialogLabel('Pick a date');
   const [viewDate, setViewDate] = useState(() => selected ?? new Date());
 
   const year = viewDate.getFullYear();
@@ -82,7 +83,7 @@ function CalendarModal({ selected, onClose, onSelect }: CalendarModalProps) {
 
   return (
     <Modal visible transparent animationType={reducedMotion ? 'none' : 'fade'} onRequestClose={onClose}>
-      <View style={[styles.overlay, { backgroundColor: colors.overlay }]}>
+      <View ref={dialogRef} style={[styles.overlay, { backgroundColor: colors.overlay }]}>
         {/* Tapping outside closes it. Screen readers use the Cancel button. */}
         <Pressable accessible={false} focusable={false} onPress={onClose} style={StyleSheet.absoluteFill} />
         <View style={[styles.calendar, { backgroundColor: colors.background }]}>
@@ -146,16 +147,23 @@ function CalendarModal({ selected, onClose, onSelect }: CalendarModalProps) {
   );
 }
 
-export function AddTaskScreen({ navigation }: Props) {
+export function AddTaskScreen({ navigation, route }: Props) {
+  const deadlineId = route.params?.deadlineId;
+  return <DeadlineForm key={deadlineId ?? 'new'} deadlineId={deadlineId} navigation={navigation} />;
+}
+
+function DeadlineForm({ deadlineId, navigation }: { deadlineId?: string; navigation: Props['navigation'] }) {
   const { colors } = useTheme();
   const addDeadline = useDeadlinesStore((s) => s.addDeadline);
+  const updateDeadline = useDeadlinesStore((s) => s.updateDeadline);
+  const [existing] = useState(() => useDeadlinesStore.getState().deadlines.find((d) => d.id === deadlineId));
   const subjects = useUserProfileStore((s) => s.subjects).filter((s) => s.name.trim());
 
-  const [title, setTitle] = useState('');
-  const [dueDate, setDueDate] = useState<Date | null>(null);
-  const [subjectId, setSubjectId] = useState('');
-  const [chosenPriority, setChosenPriority] = useState<Priority | null>(null);
-  const [notes, setNotes] = useState('');
+  const [title, setTitle] = useState(existing?.title ?? '');
+  const [dueDate, setDueDate] = useState<Date | null>(existing ? new Date(existing.dueAt) : null);
+  const [subjectId, setSubjectId] = useState(existing?.subjectId ?? '');
+  const [chosenPriority, setChosenPriority] = useState<Priority | null>(existing?.priority ?? null);
+  const [notes, setNotes] = useState(existing?.notes ?? '');
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [tried, setTried] = useState(false);
 
@@ -178,14 +186,16 @@ export function AddTaskScreen({ navigation }: Props) {
     if (!title.trim() || !dueDate) return;
     // Due at the end of the day, so something due today isn't late already.
     const dueAt = new Date(dueDate.getFullYear(), dueDate.getMonth(), dueDate.getDate(), 23, 59);
-    addDeadline({
+    const deadline = {
       title: title.trim(),
       subjectId: subjectId || undefined,
-      dueAt: dueAt.toISOString(),
+      // Keeps an exact time from an older version unless the day changed.
+      dueAt: existing && daysFromToday(new Date(existing.dueAt)) === daysLeft ? existing.dueAt : dueAt.toISOString(),
       priority,
-      completed: false,
       notes: notes.trim() || undefined,
-    });
+    };
+    if (existing) updateDeadline(existing.id, deadline);
+    else addDeadline({ ...deadline, completed: false });
     navigation.popTo('Deadlines');
   };
 
@@ -193,14 +203,14 @@ export function AddTaskScreen({ navigation }: Props) {
 
   return (
     <ScreenWrapper>
-      <ScreenHeader title="Add deadline" onBack={() => navigation.goBack()} />
+      <ScreenHeader title={existing ? 'Edit deadline' : 'Add deadline'} onBack={() => navigation.goBack()} />
 
       <Field
         label="What is due?"
         value={title}
         onChangeText={setTitle}
         placeholder="For example, History essay"
-        autoFocus
+        autoFocus={!existing}
         returnKeyType="done"
         onSubmitEditing={() => dueDate && save()}
         error={tried && !title.trim() ? 'Enter what is due.' : undefined}
@@ -248,7 +258,7 @@ export function AddTaskScreen({ navigation }: Props) {
         multiline
       />
 
-      <Button title="Add deadline" onPress={save} />
+      <Button title={existing ? 'Save changes' : 'Add deadline'} onPress={save} />
 
       {calendarOpen && (
         <CalendarModal selected={dueDate} onClose={() => setCalendarOpen(false)} onSelect={setDueDate} />

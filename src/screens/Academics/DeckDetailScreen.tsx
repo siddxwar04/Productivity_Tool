@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Button } from '../../components/ui/Button';
 import { Field } from '../../components/ui/Field';
 import { IconButton } from '../../components/ui/IconButton';
@@ -10,7 +9,7 @@ import { ProgressBar } from '../../components/ui/ProgressBar';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { Section } from '../../components/ui/Section';
-import { StudyStackParamList } from '../../navigation/types';
+import { RootScreenProps } from '../../navigation/types';
 import { computeDeckStats, formatRelativeDate } from '../../services/flashcards/flashcardStats';
 import { isCardMastered } from '../../services/flashcards/spacedRepetition';
 import { useFlashcardsStore } from '../../stores/flashcardsStore';
@@ -19,7 +18,7 @@ import { SPACE } from '../../theme/tokens';
 import { Flashcard } from '../../types';
 import { Alert } from '../../utils/alert';
 
-type Props = NativeStackScreenProps<StudyStackParamList, 'DeckDetail'>;
+type Props = RootScreenProps<'DeckDetail'>;
 
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;
 

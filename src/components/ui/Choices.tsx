@@ -32,7 +32,7 @@ export function Choices<T extends string | number>({ label, options, value, onCh
             style={[
               styles.option,
               fill && styles.fill,
-              { borderColor: selected ? colors.primary : colors.border },
+              { borderColor: selected ? colors.primary : colors.controlBorder },
               selected && { backgroundColor: colors.primary },
             ]}
           >
@@ -51,6 +51,7 @@ const styles = StyleSheet.create({
   option: {
     minHeight: 44,
     minWidth: 44,
+    maxWidth: '100%',
     paddingHorizontal: 14,
     borderWidth: 1,
     borderRadius: RADIUS.control,

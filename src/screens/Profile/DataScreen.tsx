@@ -1,20 +1,19 @@
 import React from 'react';
 import { Platform, StyleSheet } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ListRow } from '../../components/ui/ListRow';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { Section } from '../../components/ui/Section';
 import { Text } from '../../components/ui/Text';
-import { ProfileStackParamList } from '../../navigation/types';
+import { RootScreenProps } from '../../navigation/types';
 import { exportCalendarIcs } from '../../services/calendarService';
-import { clearAllData, exportAllData } from '../../services/exportData';
+import { clearAllData, exportAllData, pickBackup, restoreBackup } from '../../services/exportData';
 import { useUserProfileStore } from '../../stores/userProfileStore';
 import { useTheme } from '../../theme/ThemeContext';
 import { SPACE, TYPE } from '../../theme/tokens';
 import { Alert } from '../../utils/alert';
 
-type Props = NativeStackScreenProps<ProfileStackParamList, 'Data'>;
+type Props = RootScreenProps<'Data'>;
 
 const FACTS = [
   'Everything you add is stored on this device. There is no account, and Nexara has no server that receives it.',
@@ -34,10 +33,36 @@ export function DataScreen({ navigation }: Props) {
     job().catch(() => Alert.alert("Couldn't save the file", 'Check that this device has free space, then try again.'));
   };
 
+  const loadCopy = async () => {
+    try {
+      const backup = await pickBackup();
+      if (backup === undefined) return;
+      if (backup === null) {
+        Alert.alert("That isn't a Nexara copy", 'Choose the file you made with "Save a copy".');
+        return;
+      }
+      Alert.alert(
+        'Replace what is here?',
+        "The copy replaces your current sessions, notes, deadlines and settings. This can't be undone.",
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Replace',
+            style: 'destructive',
+            onPress: () =>
+              void restoreBackup(backup).then(() => Alert.alert('Copy loaded', 'Your saved data is back in Nexara.')),
+          },
+        ],
+      );
+    } catch {
+      Alert.alert("Couldn't open that file", 'Try again, or choose a different file.');
+    }
+  };
+
   const confirmClear = () =>
     Alert.alert(
       'Delete everything?',
-      "Your sessions, notes, deadlines and settings are deleted from this device. This can't be undone.",
+      "Your sessions, notes, deadlines, files and settings are deleted from this device. This can't be undone.",
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete everything', style: 'destructive', onPress: () => void clearAllData() },
@@ -54,7 +79,8 @@ export function DataScreen({ navigation }: Props) {
       ))}
 
       <Section title="Your data">
-        <ListRow icon="download-outline" title="Save a copy" subtitle="Everything in one JSON file" onPress={run(exportAllData)} />
+        <ListRow icon="download-outline" title="Save a copy" subtitle="One file, without your PDFs and images" onPress={run(exportAllData)} />
+        <ListRow icon="push-outline" title="Load a copy" subtitle="Replaces what is in Nexara now" onPress={() => void loadCopy()} />
         <ListRow icon="calendar-outline" title="Export deadlines" subtitle="An .ics file for your calendar app" onPress={run(exportCalendarIcs)} />
         <ListRow icon="refresh-outline" title="See the welcome screens again" subtitle="Your data stays" onPress={replayOnboarding} />
         <ListRow icon="trash-outline" title="Delete everything" destructive onPress={confirmClear} />

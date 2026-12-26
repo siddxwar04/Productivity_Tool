@@ -9,7 +9,6 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ArticleCard } from '../../components/ui/ArticleCard';
 import { Choices } from '../../components/ui/Choices';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -17,7 +16,7 @@ import { IconButton } from '../../components/ui/IconButton';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { Text } from '../../components/ui/Text';
-import { StudyStackParamList } from '../../navigation/types';
+import { RootScreenProps } from '../../navigation/types';
 import { getArticleKey } from '../../services/articleMergeService';
 import { useArticleStore } from '../../stores/articleStore';
 import { useTheme } from '../../theme/ThemeContext';
@@ -26,7 +25,7 @@ import { ARTICLE_CATEGORIES, Article, CATEGORY_LABELS } from '../../types/articl
 import { Alert } from '../../utils/alert';
 import { isValidArticleUrl } from '../../utils/articleUrl';
 
-type Props = NativeStackScreenProps<StudyStackParamList, 'Articles'>;
+type Props = RootScreenProps<'Articles'>;
 
 const CATEGORY_OPTIONS = ARTICLE_CATEGORIES.map((value) => ({ value, label: CATEGORY_LABELS[value] }));
 

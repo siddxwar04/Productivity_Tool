@@ -101,7 +101,7 @@ export function SocialHubScreen({ navigation: stackNav }: Props) {
 
   const handleNotifications = () => {
     setHasUnread(false);
-    navigation.navigate('You', { screen: 'Notifications' });
+    navigation.navigate('Notifications');
   };
 
   const handleInvite = () => {

@@ -1,4 +1,4 @@
-﻿import { create } from 'zustand';
+import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AccentPreset, AppearanceMode, AppSettings } from '../types';
@@ -15,7 +15,7 @@ interface SettingsState extends AppSettings {
 
 const defaultSettings: AppSettings = {
   pomodoro: { workMinutes: 25, shortBreak: 5, longBreak: 15 },
-  focusModeApps: ['Instagram', 'TikTok', 'Twitter', 'YouTube'],
+  focusModeApps: [],
   appearance: 'system',
   accentPreset: 'cosmic',
 };

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Linking, Platform, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { Button } from '../../components/ui/Button';
@@ -14,7 +13,7 @@ import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { Section } from '../../components/ui/Section';
 import { Text } from '../../components/ui/Text';
-import { StudyStackParamList } from '../../navigation/types';
+import { RootScreenProps } from '../../navigation/types';
 import { fileNameFromUri, saveResourceFile } from '../../services/resourceFiles';
 import { useResourcesStore } from '../../stores/resourcesStore';
 import { useTheme } from '../../theme/ThemeContext';
@@ -22,7 +21,7 @@ import { SPACE, TYPE } from '../../theme/tokens';
 import { Resource } from '../../types';
 import { Alert } from '../../utils/alert';
 
-type Props = NativeStackScreenProps<StudyStackParamList, 'Resources'>;
+type Props = RootScreenProps<'Resources'>;
 
 type Filter = 'all' | 'pdf' | 'image' | 'link';
 
@@ -132,6 +131,10 @@ export function ResourcesScreen({ navigation }: Props) {
         localUri: resource.localUri ?? '',
       });
     } else if (resource.url) {
+      if (!siteName(resource.url)) {
+        Alert.alert('Could not open this link', `Check the address: ${resource.url}`);
+        return;
+      }
       Linking.openURL(withScheme(resource.url)).catch(() => {
         Alert.alert('Could not open this link', `Check the address: ${resource.url}`);
       });

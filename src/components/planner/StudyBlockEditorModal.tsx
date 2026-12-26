@@ -1,15 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Text } from '../ui/Text';
 import { Button } from '../ui/Button';
 import { Choices } from '../ui/Choices';
 import { Field } from '../ui/Field';
 import { IconButton } from '../ui/IconButton';
+import { useDialogLabel } from '../../hooks/useDialogLabel';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { colorName } from '../../utils/colorName';
 import { SECTION_HEADING } from '../../utils/typography';
 import { PlannerBlock } from '../../types';
+import { useUserProfileStore } from '../../stores/userProfileStore';
 import { useTheme } from '../../theme/ThemeContext';
 import { RADIUS, SPACE, TYPE } from '../../theme/tokens';
 import { SUBJECT_COLORS } from '../../constants/milestones';
@@ -49,6 +51,8 @@ export function StudyBlockEditorModal({
 }: StudyBlockEditorModalProps) {
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
+  const dialogRef = useDialogLabel(initial ? 'Edit study block' : 'Add study block', visible);
+  const saved = useUserProfileStore((s) => s.subjects).filter((s) => s.name.trim());
   const [subject, setSubject] = useState('');
   const [description, setDescription] = useState('');
   const [dayOfWeek, setDayOfWeek] = useState(defaultDay);
@@ -83,7 +87,7 @@ export function StudyBlockEditorModal({
     setTried(true);
     const name = subject.trim();
     if (!name || !time || conflict) return;
-    const saved = onSave({
+    const added = onSave({
       title: name,
       subject: name,
       description: description.trim(),
@@ -92,7 +96,7 @@ export function StudyBlockEditorModal({
       color,
       priority,
     });
-    if (!saved) return;
+    if (!added) return;
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     onClose();
   };
@@ -101,8 +105,11 @@ export function StudyBlockEditorModal({
 
   return (
     <Modal visible={visible} animationType={reducedMotion ? 'none' : 'slide'} transparent onRequestClose={onClose}>
-      <View style={[styles.overlay, { backgroundColor: colors.overlay }]}>
-        <View style={[styles.sheet, { backgroundColor: colors.background }]}>
+      <KeyboardAvoidingView
+        behavior="padding"
+        style={[styles.overlay, { backgroundColor: colors.overlay }]}
+      >
+        <View ref={dialogRef} style={[styles.sheet, { backgroundColor: colors.background }]}>
           <View style={styles.head}>
             <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
               {initial ? 'Edit study block' : 'Add study block'}
@@ -118,6 +125,20 @@ export function StudyBlockEditorModal({
               placeholder="For example, Calculus"
               error={tried && !subject.trim() ? 'Enter a subject for this block.' : undefined}
             />
+
+            {saved.length > 0 && (
+              <View style={styles.group}>
+                <Choices
+                  label="Your subjects"
+                  options={saved.map((s) => ({ value: s.name, label: s.name }))}
+                  value={subject}
+                  onChange={(name) => {
+                    setSubject(name);
+                    setColor(saved.find((s) => s.name === name)?.color ?? color);
+                  }}
+                />
+              </View>
+            )}
 
             {label('Day')}
             <View style={styles.group}>
@@ -200,7 +221,7 @@ export function StudyBlockEditorModal({
             </View>
           )}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

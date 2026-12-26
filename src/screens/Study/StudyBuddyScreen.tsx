@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RevealCard } from '../../components/flashcards/RevealCard';
 import { Button } from '../../components/ui/Button';
 import { HighlightText } from '../../components/ui/HighlightText';
@@ -9,16 +8,26 @@ import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { Text } from '../../components/ui/Text';
 import { QUIZ_QUESTIONS } from '../../data/quizQuestions';
-import { StudyStackParamList } from '../../navigation/types';
+import { RootScreenProps } from '../../navigation/types';
 import { useTheme } from '../../theme/ThemeContext';
 import { SPACE, TYPE } from '../../theme/tokens';
 
-type Props = NativeStackScreenProps<StudyStackParamList, 'StudyBuddy'>;
+type Props = RootScreenProps<'StudyBuddy'>;
 
 const TOTAL = QUIZ_QUESTIONS.length;
 
+function shuffle<T>(items: T[]): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
 export function StudyBuddyScreen({ navigation }: Props) {
   const { colors } = useTheme();
+  const [questions, setQuestions] = useState(() => shuffle(QUIZ_QUESTIONS));
   const [index, setIndex] = useState(0);
   const [knownCount, setKnownCount] = useState(0);
   const [showAnswer, setShowAnswer] = useState(false);
@@ -29,6 +38,11 @@ export function StudyBuddyScreen({ navigation }: Props) {
     setKnownCount(nextKnownCount);
     setShowAnswer(false);
     setShowHint(false);
+  };
+
+  const startAgain = () => {
+    setQuestions(shuffle(QUIZ_QUESTIONS));
+    goTo(0, 0);
   };
 
   if (index >= TOTAL) {
@@ -44,18 +58,18 @@ export function StudyBuddyScreen({ navigation }: Props) {
           {`${knownCount} of ${TOTAL}`}
         </HighlightText>
         <Text style={[styles.caption, { color: colors.textSecondary }]}>
-          {knownCount === TOTAL ? 'You knew every answer.' : 'Answers you knew. Take it again to improve your score.'}
+          {knownCount === TOTAL ? 'You knew every answer.' : 'Answers you knew.'}
         </Text>
-        <Button title="Start again" onPress={() => goTo(0, 0)} />
+        <Button title="Start again" onPress={startAgain} />
       </ScreenWrapper>
     );
   }
 
-  const question = QUIZ_QUESTIONS[index];
+  const question = questions[index];
 
   return (
     <ScreenWrapper scroll={false} style={styles.screen}>
-      <ScreenHeader title="Quiz" onBack={() => navigation.goBack()} />
+      <ScreenHeader title="General knowledge quiz" onBack={() => navigation.goBack()} />
       <ProgressBar progress={index / TOTAL} label={`Question ${index + 1} of ${TOTAL}, ${knownCount} known so far`} />
       <RevealCard
         key={question.id}

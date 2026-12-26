@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { StyleSheet, TextInputProps, View } from 'react-native';
 import { useTheme } from '../../theme/ThemeContext';
 import { RADIUS, SPACE, TOUCH, TYPE } from '../../theme/tokens';
@@ -14,12 +14,14 @@ interface FieldProps extends Omit<TextInputProps, 'accessibilityLabel'> {
 export function Field({ label, hideLabel, error, style, onFocus, onBlur, ...input }: FieldProps) {
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
+  const errorId = useId();
   return (
     <View style={styles.field}>
       {!hideLabel && <Text style={[styles.label, { color: colors.text }]}>{label}</Text>}
       <TextInput
         {...input}
         accessibilityLabel={label}
+        {...(error && ({ 'aria-invalid': true, 'aria-describedby': errorId } as object))}
         placeholderTextColor={colors.textMuted}
         onFocus={(e) => {
           setFocused(true);
@@ -34,13 +36,17 @@ export function Field({ label, hideLabel, error, style, onFocus, onBlur, ...inpu
           {
             color: colors.text,
             backgroundColor: colors.surface,
-            borderColor: error ? colors.error : focused ? colors.primary : colors.border,
+            borderColor: error ? colors.error : focused ? colors.primary : colors.controlBorder,
           },
           input.multiline && styles.multiline,
           style,
         ]}
       />
-      {error ? <Text style={[styles.error, { color: colors.error }]}>{error}</Text> : null}
+      {error ? (
+        <Text nativeID={errorId} role="alert" style={[styles.error, { color: colors.error }]}>
+          {error}
+        </Text>
+      ) : null}
     </View>
   );
 }

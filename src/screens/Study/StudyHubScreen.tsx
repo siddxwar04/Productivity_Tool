@@ -1,10 +1,9 @@
 import React from 'react';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ListRow } from '../../components/ui/ListRow';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
-import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
+import { ScreenWrapper, TAB_EDGES } from '../../components/ui/ScreenWrapper';
 import { Section } from '../../components/ui/Section';
-import { StudyStackParamList } from '../../navigation/types';
+import { TabScreenProps } from '../../navigation/types';
 import { isCardDue } from '../../services/flashcards/spacedRepetition';
 import { useDeadlinesStore } from '../../stores/deadlinesStore';
 import { useFlashcardsStore } from '../../stores/flashcardsStore';
@@ -12,7 +11,7 @@ import { useNotesStore } from '../../stores/notesStore';
 import { usePlannerStore } from '../../stores/plannerStore';
 import { useResourcesStore } from '../../stores/resourcesStore';
 
-type Props = NativeStackScreenProps<StudyStackParamList, 'StudyHub'>;
+type Props = TabScreenProps<'Study'>;
 
 /** Empty tools say what they are for; used ones say what is in them. */
 export function StudyHubScreen({ navigation }: Props) {
@@ -24,7 +23,7 @@ export function StudyHubScreen({ navigation }: Props) {
   const resources = useResourcesStore((s) => s.resources.length);
 
   return (
-    <ScreenWrapper>
+    <ScreenWrapper edges={TAB_EDGES}>
       <ScreenHeader title="Study" />
       <ListRow
         icon="timer-outline"
@@ -64,7 +63,7 @@ export function StudyHubScreen({ navigation }: Props) {
         <ListRow
           icon="help-circle-outline"
           title="Quiz"
-          subtitle="Quick questions across common subjects"
+          subtitle="20 general knowledge questions"
           onPress={() => navigation.navigate('StudyBuddy')}
         />
         <ListRow
@@ -91,7 +90,7 @@ export function StudyHubScreen({ navigation }: Props) {
         <ListRow
           icon="school-outline"
           title="Grades"
-          subtitle="Marks and CGPA against your target"
+          subtitle="Your average against your target"
           onPress={() => navigation.navigate('Grades')}
         />
       </Section>

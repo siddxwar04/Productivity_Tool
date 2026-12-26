@@ -82,3 +82,11 @@ export function formatDue(dueAt: string): string {
   if (days < 7) return due.toLocaleDateString(undefined, { weekday: 'long' });
   return due.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 }
+
+/** An exam has a day but no time, so it only counts as over once the day is. */
+export function endOfDay(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  date.setHours(23, 59, 0, 0);
+  return date.toISOString();
+}

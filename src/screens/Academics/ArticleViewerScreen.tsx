@@ -1,18 +1,17 @@
 import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Share, StyleSheet, View } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { IconButton } from '../../components/ui/IconButton';
 import { ProgressBar } from '../../components/ui/ProgressBar';
 import { Text } from '../../components/ui/Text';
-import { StudyStackParamList } from '../../navigation/types';
+import { RootScreenProps } from '../../navigation/types';
 import { useTheme } from '../../theme/ThemeContext';
 import { SPACE, TYPE } from '../../theme/tokens';
 import { isValidArticleUrl, normalizeArticleUrl } from '../../utils/articleUrl';
 
-type Props = NativeStackScreenProps<StudyStackParamList, 'ArticleViewer'>;
+type Props = RootScreenProps<'ArticleViewer'>;
 
 type NativeWebViewProps = {
   ref?: React.Ref<{ reload: () => void }>;
@@ -134,6 +133,8 @@ export function ArticleViewerScreen({ navigation, route }: Props) {
               key={attempt}
               src={url}
               title={title}
+              // Lets the page work, but not take over the tab Nexara is in.
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
               onLoad={() => setLoading(false)}
               // Pages that set no background expect the browser's white, even in dark mode.
               style={{ flex: 1, width: '100%', border: 'none', backgroundColor: loading ? undefined : 'white' }}

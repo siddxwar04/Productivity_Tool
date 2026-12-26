@@ -27,8 +27,9 @@ export function PlannerAnalyticsPanel({ analytics }: { analytics: WeeklyPlannerA
       <ProgressBar
         progress={completionPercent / 100}
         height={8}
-        label={`${planned}${goal}, ${completionPercent}% of blocks done`}
+        label={`${completionPercent}% of this week's blocks done`}
       />
+      <Text style={[styles.subjectText, { color: colors.textSecondary }]}>{`${planned}${goal}`}</Text>
       <View style={styles.subjects}>
         {hoursPerSubject.slice(0, 4).map((item) => (
           <View key={item.subject} style={styles.subject}>

@@ -59,7 +59,7 @@ export function ListRow({
   return (
     <TouchableOpacity
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={accessibilityLabel ?? [title, subtitle, value].filter(Boolean).join(', ')}
       onPress={onPress}
       onLongPress={onLongPress}
       activeOpacity={0.6}

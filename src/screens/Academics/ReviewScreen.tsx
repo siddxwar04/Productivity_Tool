@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { StyleSheet } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RevealCard } from '../../components/flashcards/RevealCard';
 import { ReviewRatingButtons } from '../../components/flashcards/ReviewRatingButtons';
 import { Button } from '../../components/ui/Button';
@@ -11,14 +10,14 @@ import { ProgressBar } from '../../components/ui/ProgressBar';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { Text } from '../../components/ui/Text';
-import { StudyStackParamList } from '../../navigation/types';
+import { RootScreenProps } from '../../navigation/types';
 import { formatStudyDuration } from '../../services/flashcards/flashcardStats';
 import { useFlashcardsStore } from '../../stores/flashcardsStore';
 import { useTheme } from '../../theme/ThemeContext';
 import { SPACE, TYPE } from '../../theme/tokens';
 import { FlashcardSessionStats, ReviewRating } from '../../types/flashcard';
 
-type Props = NativeStackScreenProps<StudyStackParamList, 'Review'>;
+type Props = RootScreenProps<'Review'>;
 
 export function ReviewScreen({ navigation, route }: Props) {
   const { colors } = useTheme();

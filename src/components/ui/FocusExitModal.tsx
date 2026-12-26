@@ -2,6 +2,8 @@ import React from 'react';
 import { Modal, View, StyleSheet } from 'react-native';
 import { Text } from './Text';
 import * as Haptics from 'expo-haptics';
+import { useDialogLabel } from '../../hooks/useDialogLabel';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useTheme } from '../../theme/ThemeContext';
 import { Button } from './Button';
 import { useFocusLockStore } from '../../stores/focusLockStore';
@@ -9,19 +11,21 @@ import { HEADING } from '../../utils/typography';
 
 export function FocusExitModal() {
   const { colors } = useTheme();
+  const reducedMotion = useReducedMotion();
   const showExitModal = useFocusLockStore((s) => s.showExitModal);
   const sessionLabel = useFocusLockStore((s) => s.sessionLabel);
   const keepFocusing = useFocusLockStore((s) => s.keepFocusing);
   const confirmEndSession = useFocusLockStore((s) => s.confirmEndSession);
+  const dialogRef = useDialogLabel('End this session?', showExitModal);
 
   return (
     <Modal
       visible={showExitModal}
       transparent
-      animationType="fade"
+      animationType={reducedMotion ? 'none' : 'fade'}
       onRequestClose={keepFocusing}
     >
-      <View style={[styles.overlay, { backgroundColor: colors.overlay }]}>
+      <View ref={dialogRef} style={[styles.overlay, { backgroundColor: colors.overlay }]}>
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">End this session?</Text>
           <Text style={[styles.message, { color: colors.textSecondary }]}>

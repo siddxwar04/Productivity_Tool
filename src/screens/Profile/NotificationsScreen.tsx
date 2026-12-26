@@ -1,19 +1,24 @@
-import React from 'react';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { StyleSheet } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { AppState, Linking, StyleSheet, View } from 'react-native';
+import { Button } from '../../components/ui/Button';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { Section } from '../../components/ui/Section';
 import { Text } from '../../components/ui/Text';
 import { TimePickerRow } from '../../components/ui/TimePickerRow';
 import { ToggleRow } from '../../components/ui/ToggleRow';
-import { ProfileStackParamList } from '../../navigation/types';
-import { isNotificationSupported } from '../../services/notifications/notificationService';
+import { RootScreenProps } from '../../navigation/types';
+import {
+  hasNotificationPermission,
+  isNotificationSupported,
+  requestNotificationPermissions,
+  rescheduleAllNotifications,
+} from '../../services/notifications/notificationService';
 import { useNotificationSettingsStore } from '../../stores/notificationSettingsStore';
 import { useTheme } from '../../theme/ThemeContext';
-import { TYPE } from '../../theme/tokens';
+import { SPACE, TYPE } from '../../theme/tokens';
 
-type Props = NativeStackScreenProps<ProfileStackParamList, 'Notifications'>;
+type Props = RootScreenProps<'Notifications'>;
 
 const DAILY = [
   { key: 'habitDailyReminder', label: 'Habits' },
@@ -25,6 +30,30 @@ const DAILY = [
 export function NotificationsScreen({ navigation }: Props) {
   const { colors } = useTheme();
   const settings = useNotificationSettingsStore();
+  const [allowed, setAllowed] = useState(true);
+  const [refused, setRefused] = useState(false);
+
+  useEffect(() => {
+    const check = () => {
+      hasNotificationPermission()
+        .then(setAllowed)
+        .catch(() => {});
+    };
+    check();
+    // Coming back from the phone's settings.
+    const subscription = AppState.addEventListener('change', (state) => state === 'active' && check());
+    return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
+    if (allowed) void rescheduleAllNotifications();
+  }, [allowed]);
+
+  const allow = async () => {
+    const granted = await requestNotificationPermissions();
+    setAllowed(granted);
+    setRefused(!granted);
+  };
 
   return (
     <ScreenWrapper>
@@ -36,6 +65,19 @@ export function NotificationsScreen({ navigation }: Props) {
         </Text>
       ) : (
         <>
+          {!allowed && (
+            <View style={styles.permission}>
+              <Text style={[styles.note, { color: colors.text }]}>
+                {refused
+                  ? "Your phone is blocking Nexara's notifications. Allow them in its settings."
+                  : "Nexara isn't allowed to send notifications yet, so these won't arrive."}
+              </Text>
+              <Button
+                title={refused ? 'Open phone settings' : 'Allow notifications'}
+                onPress={refused ? () => void Linking.openSettings() : allow}
+              />
+            </View>
+          )}
           <Section title="Focus">
             <ToggleRow label="When a session ends" value={settings.pomodoroChime} onValueChange={(pomodoroChime) => settings.updateSettings({ pomodoroChime })} />
             <ToggleRow label="When a break ends" value={settings.breakReminders} onValueChange={(breakReminders) => settings.updateSettings({ breakReminders })} />
@@ -71,5 +113,6 @@ export function NotificationsScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
+  permission: { gap: SPACE.md, marginBottom: SPACE.lg },
   note: { fontSize: TYPE.body, lineHeight: 22 },
 });

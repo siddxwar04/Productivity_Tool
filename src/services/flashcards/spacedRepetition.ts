@@ -1,4 +1,5 @@
 import { Flashcard } from '../../types';
+import { dateKey } from '../../utils/dates';
 import { ReviewRating } from '../../types/flashcard';
 
 function addDays(date: Date, days: number): Date {
@@ -11,7 +12,8 @@ export function isCardDue(card: Flashcard, now = new Date()): boolean {
   if (!card.nextReviewAt) {
     return true;
   }
-  return new Date(card.nextReviewAt).getTime() <= now.getTime();
+  // By day, so a card reviewed last night is ready this morning.
+  return dateKey(new Date(card.nextReviewAt)) <= dateKey(now);
 }
 
 export function isCardMastered(card: Flashcard): boolean {

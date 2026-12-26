@@ -1,19 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Field } from '../../components/ui/Field';
 import { IconButton } from '../../components/ui/IconButton';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { Section } from '../../components/ui/Section';
 import { SUBJECT_COLORS } from '../../constants/milestones';
-import { ProfileStackParamList } from '../../navigation/types';
+import { RootScreenProps } from '../../navigation/types';
 import { triggerReward } from '../../services/rewardsService';
 import { useUserProfileStore } from '../../stores/userProfileStore';
 import { useTheme } from '../../theme/ThemeContext';
 import { generateId } from '../../utils/helpers';
 
-type Props = NativeStackScreenProps<ProfileStackParamList, 'Details'>;
+type Props = RootScreenProps<'Details'>;
 
 const MAX_SUBJECTS = 8;
 
