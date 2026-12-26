@@ -1,7 +1,8 @@
 import React, { useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import { Text } from '../../components/ui/Text';
 import Slider from '@react-native-community/slider';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTheme } from '../../theme/ThemeContext';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
@@ -90,6 +91,7 @@ export function SleepScreen({ navigation }: Props) {
         <View style={styles.qualityBtns}>
           {([1, 2, 3, 4, 5] as const).map((q) => (
             <TouchableOpacity
+              accessibilityRole="button"
               key={q}
               onPress={() => setQuality(q)}
               activeOpacity={0.8}
@@ -113,6 +115,7 @@ export function SleepScreen({ navigation }: Props) {
 
       <Animated.View style={{ transform: [{ scale: saveScale }] }}>
         <TouchableOpacity
+          accessibilityRole="button"
           onPress={handleSave}
           activeOpacity={0.85}
           style={[styles.saveBtn, { backgroundColor: saved ? colors.success : colors.primary }]}

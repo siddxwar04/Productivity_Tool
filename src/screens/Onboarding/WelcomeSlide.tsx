@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   TouchableOpacity,
   Animated,
@@ -9,6 +8,7 @@ import {
   StatusBar,
   Platform,
 } from 'react-native';
+import { Text } from '../../components/ui/Text';
 import { LinearGradient } from 'expo-linear-gradient';
 import MaskedView from '@react-native-masked-view/masked-view';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -224,6 +224,7 @@ export function WelcomeSlide({ onContinue, currentPage = 0 }: Props) {
           ]}
         >
           <TouchableOpacity
+            accessibilityRole="button"
             activeOpacity={1}
             onPressIn={handlePressIn}
             onPressOut={handlePressOut}

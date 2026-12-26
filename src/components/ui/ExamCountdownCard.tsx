@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   TouchableOpacity,
   Animated,
@@ -9,7 +8,8 @@ import {
   ScrollView,
   Pressable,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Text } from './Text';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTheme } from '../../theme/ThemeContext';
 import {
   Exam,
@@ -58,7 +58,6 @@ export function ExamCountdownCard({
   const cardOpacity = useRef(new Animated.Value(0)).current;
   const cardTranslateY = useRef(new Animated.Value(16)).current;
   const pressScale = useRef(new Animated.Value(1)).current;
-  const numberScale = useRef(new Animated.Value(1)).current;
   const progressAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -86,27 +85,6 @@ export function ExamCountdownCard({
       useNativeDriver: false,
     }).start();
   }, [progress, progressAnim]);
-
-  useEffect(() => {
-    const pulse = Animated.loop(
-      Animated.sequence([
-        Animated.timing(numberScale, {
-          toValue: 1.04,
-          duration: 1500,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: true,
-        }),
-        Animated.timing(numberScale, {
-          toValue: 1,
-          duration: 1500,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: true,
-        }),
-      ]),
-    );
-    pulse.start();
-    return () => pulse.stop();
-  }, [numberScale]);
 
   const handlePressIn = () => {
     Animated.spring(pressScale, {
@@ -151,6 +129,8 @@ export function ExamCountdownCard({
           <View style={[styles.accentBar, { backgroundColor: config.color }]} />
 
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Edit exam"
             style={styles.menuBtn}
             onPress={onEdit}
             hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}
@@ -178,7 +158,7 @@ export function ExamCountdownCard({
               </Text>
             </View>
 
-            <Animated.View style={[styles.countdownWrap, { transform: [{ scale: numberScale }] }]}>
+            <View style={styles.countdownWrap}>
               <Text
                 style={[
                   styles.countdownNumber,
@@ -196,7 +176,7 @@ export function ExamCountdownCard({
                   {countdown.sub}
                 </Text>
               )}
-            </Animated.View>
+            </View>
           </View>
 
           <View style={[styles.divider, { backgroundColor: `${config.color}33` }]} />
@@ -236,6 +216,7 @@ export function ExamCountdownCard({
             const emoji = other.type === 'quiz' ? '📝' : '📚';
             return (
               <TouchableOpacity
+                accessibilityRole="button"
                 key={other.id}
                 style={[styles.pill, { borderColor: `${other.color}55`, backgroundColor: `${other.color}18` }]}
                 onPress={() => onOtherExamPress?.(other)}

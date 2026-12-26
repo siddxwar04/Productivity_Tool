@@ -1,6 +1,7 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, StyleSheet } from 'react-native';
+import { Text } from '../ui/Text';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { BADGE } from '../../utils/typography';
 
 interface TitleConfig {

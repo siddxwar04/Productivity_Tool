@@ -1,8 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
-  Text,
-  TextInput,
   StyleSheet,
   TouchableOpacity,
   Switch,
@@ -10,9 +8,10 @@ import {
   Animated,
   ScrollView,
 } from 'react-native';
+import { Text, TextInput } from '../components/ui/Text';
 import { Alert } from '../utils/alert';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTheme } from '../theme/ThemeContext';
 import { ScreenWrapper } from '../components/ui/ScreenWrapper';
@@ -66,6 +65,7 @@ function TypeChip({
   return (
     <Animated.View style={{ transform: [{ scale }] }}>
       <TouchableOpacity
+        accessibilityRole="button"
         onPress={handlePress}
         style={[
           styles.typeChip,
@@ -108,7 +108,7 @@ function ColorDot({
   }, [selected, scale]);
 
   return (
-    <TouchableOpacity onPress={onPress} activeOpacity={0.8}>
+    <TouchableOpacity accessibilityRole="button" onPress={onPress} activeOpacity={0.8}>
       <Animated.View
         style={[
           styles.colorOuter,
@@ -265,6 +265,7 @@ export function ExamSetupScreen({ navigation, route }: Props) {
 
         <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Exam date</Text>
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.dateRow, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
           onPress={() => setShowDatePicker(true)}
           activeOpacity={0.8}
@@ -318,6 +319,7 @@ export function ExamSetupScreen({ navigation, route }: Props) {
         </View>
 
         <TouchableOpacity
+          accessibilityRole="button"
           style={[
             styles.saveBtn,
             {

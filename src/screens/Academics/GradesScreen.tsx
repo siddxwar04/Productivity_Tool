@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text, TextInput } from '../../components/ui/Text';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTheme } from '../../theme/ThemeContext';
@@ -134,12 +135,14 @@ export function GradesScreen({ navigation }: Props) {
           ))}
           <View style={styles.formActions}>
             <TouchableOpacity
+              accessibilityRole="button"
               onPress={() => setShowAdd(false)}
               style={[styles.cancelBtn, { borderColor: colors.border }]}
             >
               <Text style={[styles.cancelText, { color: colors.textSecondary }]}>Cancel</Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="button"
               onPress={save}
               style={[styles.saveBtn, { backgroundColor: colors.primary }]}
             >
@@ -149,6 +152,7 @@ export function GradesScreen({ navigation }: Props) {
         </View>
       ) : (
         <TouchableOpacity
+          accessibilityRole="button"
           onPress={() => setShowAdd(true)}
           activeOpacity={0.8}
           style={[styles.addBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}

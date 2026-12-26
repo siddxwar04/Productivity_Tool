@@ -1,5 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 
 const FLOAT_HALF_MS = 2000;
 const WAVE_DURATION_MS = 3000;
@@ -66,6 +68,8 @@ function createParticlePulse(
 }
 
 export function MeditationFigure() {
+  const reducedMotion = useReducedMotion();
+  const animate = useIsFocused() && !reducedMotion;
   const floatY = useRef(new Animated.Value(0)).current;
   const breatheScale = useRef(new Animated.Value(1)).current;
   const glowOpacity = useRef(new Animated.Value(0.15)).current;
@@ -84,6 +88,7 @@ export function MeditationFigure() {
   const particleOpacity1 = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    if (!animate) return undefined;
     const floatAnim = Animated.loop(
       Animated.sequence([
         Animated.timing(floatY, {
@@ -182,7 +187,7 @@ export function MeditationFigure() {
       clearTimeout(waveDelay2);
       clearTimeout(particleDelay1);
     };
-  }, [
+  }, [animate, 
     floatY,
     breatheScale,
     glowOpacity,

@@ -1,664 +1,281 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Animated,
-  Dimensions,
-  StatusBar,
-  ScrollView,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Circle } from 'react-native-svg';
+import React, { useCallback, useEffect, useRef } from 'react';
+import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import * as Haptics from 'expo-haptics';
+import { useIsFocused } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
-import { useSettingsStore } from '../../stores/settingsStore';
-import { useFocusLockStore } from '../../stores/focusLockStore';
-import { useAnalyticsStore } from '../../stores/analyticsStore';
-import { useFocusSessionStore } from '../../stores/focusSessionStore';
+import Svg, { Circle } from 'react-native-svg';
+import { Button } from '../../components/ui/Button';
+import { ScreenHeader } from '../../components/ui/ScreenHeader';
+import { Text } from '../../components/ui/Text';
 import { useCountdown } from '../../hooks/useCountdown';
 import { useStreak } from '../../hooks/useStreak';
+import { StudyStackParamList } from '../../navigation/types';
 import {
   formatClock,
   phaseMinutes,
   POMODOROS_PER_CYCLE,
   remainingMs,
 } from '../../services/focus/focusTimer';
-import { dateKey } from '../../utils/dates';
+import { useAnalyticsStore } from '../../stores/analyticsStore';
+import { useFocusLockStore } from '../../stores/focusLockStore';
+import { useFocusSessionStore } from '../../stores/focusSessionStore';
+import { useSettingsStore } from '../../stores/settingsStore';
+import { useTheme } from '../../theme/ThemeContext';
 import { PomodoroPhase } from '../../types';
-import { StudyStackParamList } from '../../navigation/types';
+import { Alert } from '../../utils/alert';
+import { dateKey } from '../../utils/dates';
+import { formatStudyTime } from '../../utils/helpers';
 
 type Props = NativeStackScreenProps<StudyStackParamList, 'Pomodoro'>;
 
-const { height } = Dimensions.get('window');
-
-const RADIUS = 110;
-const STROKE = 8;
+const RADIUS = 120;
+const STROKE = 10;
+const SIZE = (RADIUS + STROKE) * 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-const SVG_SIZE = (RADIUS + STROKE + 10) * 2;
 
-type Mode = 'focus' | 'short' | 'long';
-
-interface ModeConfig {
-  label: string;
-  phase: PomodoroPhase;
-  color: [string, string];
-  glowColor: string;
-  tagline: string;
-}
-
-const MODE_META: Record<Mode, Omit<ModeConfig, 'phase'> & { phase: PomodoroPhase }> = {
-  focus: {
-    label: 'Focus',
-    phase: 'work',
-    color: ['#6C5CE7', '#A29BFE'],
-    glowColor: 'rgba(108,92,231,0.35)',
-    tagline: 'Lock in. Deep work mode.',
-  },
-  short: {
-    label: 'Short break',
-    phase: 'shortBreak',
-    color: ['#00B894', '#00CEC9'],
-    glowColor: 'rgba(0,184,148,0.35)',
-    tagline: 'Breathe. You earned this.',
-  },
-  long: {
-    label: 'Long break',
-    phase: 'longBreak',
-    color: ['#E17055', '#D63031'],
-    glowColor: 'rgba(225,112,85,0.35)',
-    tagline: 'Rest well. Big session done.',
-  },
-};
-
-const QUOTES = [
-  'The secret of getting ahead is getting started.',
-  'Focus on being productive instead of busy.',
-  "One task at a time. That's the rule.",
-  'Small steps every day lead to big results.',
-  "You don't have to be great to start, but start to be great.",
+const PHASES: { phase: PomodoroPhase; label: string }[] = [
+  { phase: 'work', label: 'Focus' },
+  { phase: 'shortBreak', label: 'Short break' },
+  { phase: 'longBreak', label: 'Long break' },
 ];
 
-const phaseToMode = (phase: PomodoroPhase): Mode => {
-  if (phase === 'work') return 'focus';
-  if (phase === 'shortBreak') return 'short';
-  return 'long';
-};
+function formatTime(at: number): string {
+  return new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
 
 export function PomodoroScreen({ navigation }: Props) {
-  const pomodoro = useSettingsStore((s) => s.pomodoro);
-  const focusApps = useSettingsStore((s) => s.focusModeApps);
-  const isFocusLocked = useFocusLockStore((s) => s.isFocusLocked);
-  const lockSession = useFocusLockStore((s) => s.lockSession);
-  const unlockSession = useFocusLockStore((s) => s.unlockSession);
-  const requestExit = useFocusLockStore((s) => s.requestExit);
-  const showExitModal = useFocusLockStore((s) => s.showExitModal);
-  const todayStudyMinutes = useAnalyticsStore((s) => s.todayStudyMinutes);
-  const totalPomodoros = useAnalyticsStore((s) => s.totalPomodoros);
+  const { colors } = useTheme();
+  const settings = useSettingsStore((s) => s.pomodoro);
+  const appsToAvoid = useSettingsStore((s) => s.focusModeApps);
+  const todayMinutes = useAnalyticsStore((s) => s.todayStudyMinutes);
   const { current: streak } = useStreak();
 
   const timer = useFocusSessionStore((s) => s.timer);
-  const startSession = useFocusSessionStore((s) => s.start);
-  const pauseSession = useFocusSessionStore((s) => s.pause);
-  const resetSession = useFocusSessionStore((s) => s.reset);
+  const start = useFocusSessionStore((s) => s.start);
+  const pause = useFocusSessionStore((s) => s.pause);
+  const reset = useFocusSessionStore((s) => s.reset);
   const selectPhase = useFocusSessionStore((s) => s.selectPhase);
   const completedToday = useFocusSessionStore((s) =>
     s.completedDate === dateKey() ? s.completedToday : 0,
   );
   useCountdown(timer.endsAt);
 
-  const { phase } = timer;
-  const running = timer.status === 'running';
-  const idle = timer.status === 'idle';
-  const durationMs = idle ? phaseMinutes(phase, pomodoro) * 60_000 : timer.durationMs;
+  const { phase, status } = timer;
+  const running = status === 'running';
+  const idle = status === 'idle';
+  const isWork = phase === 'work';
+  const durationMs = idle ? phaseMinutes(phase, settings) * 60_000 : timer.durationMs;
   const leftMs = idle ? durationMs : remainingMs(timer, Date.now());
-  const [quote] = useState(QUOTES[Math.floor(Math.random() * QUOTES.length)]);
-
-  const pulseLoopRef = useRef<Animated.CompositeAnimation | null>(null);
-  const pulseAnim = useRef(new Animated.Value(1)).current;
-  const glowAnim = useRef(new Animated.Value(0)).current;
-  const headerOpacity = useRef(new Animated.Value(0)).current;
-  const contentOpacity = useRef(new Animated.Value(0)).current;
-  const buttonScale = useRef(new Animated.Value(1)).current;
-  const endActionRef = useRef<(() => void) | null>(null);
-
-  const mode = phaseToMode(phase);
-
-  const cfg = MODE_META[mode];
-
-  const progress = 1 - leftMs / durationMs;
-  const completedInCycle =
+  const accent = isWork ? colors.primary : colors.success;
+  const cycleDone =
     completedToday === 0 ? 0 : ((completedToday - 1) % POMODOROS_PER_CYCLE) + 1;
-  const distractionApps = focusApps.length > 0 ? focusApps : ['Instagram', 'TikTok', 'Twitter', 'YouTube', 'WhatsApp'];
 
-  useEffect(() => {
-    Animated.stagger(100, [
-      Animated.timing(headerOpacity, { toValue: 1, duration: 400, useNativeDriver: true }),
-      Animated.timing(contentOpacity, { toValue: 1, duration: 500, useNativeDriver: true }),
-    ]).start();
-  }, [headerOpacity, contentOpacity]);
+  // While a focus session runs on this screen, leaving asks first and the tab bar is hidden.
+  const lockSession = useFocusLockStore((s) => s.lockSession);
+  const unlockSession = useFocusLockStore((s) => s.unlockSession);
+  const requestExit = useFocusLockStore((s) => s.requestExit);
+  const showExitModal = useFocusLockStore((s) => s.showExitModal);
+  const locked = useIsFocused() && isWork && running;
+  const afterExit = useRef<(() => void) | null>(null);
 
-  useEffect(() => {
-    if (running) {
-      pulseLoopRef.current = Animated.loop(
-        Animated.sequence([
-          Animated.timing(pulseAnim, { toValue: 1.04, duration: 1000, useNativeDriver: true }),
-          Animated.timing(pulseAnim, { toValue: 1, duration: 1000, useNativeDriver: true }),
-        ]),
-      );
-      pulseLoopRef.current.start();
-      Animated.timing(glowAnim, { toValue: 1, duration: 600, useNativeDriver: true }).start();
-    } else {
-      pulseLoopRef.current?.stop();
-      pulseAnim.stopAnimation();
-      Animated.timing(pulseAnim, { toValue: 1, duration: 200, useNativeDriver: true }).start();
-      Animated.timing(glowAnim, { toValue: 0, duration: 400, useNativeDriver: true }).start();
-    }
-
-    return () => {
-      pulseLoopRef.current?.stop();
-    };
-  }, [running, pulseAnim, glowAnim]);
-
-  // Runs when the user confirms ending the session, then does what they were trying to do.
   const endSession = useCallback(() => {
-    const action = endActionRef.current;
-    endActionRef.current = null;
-    resetSession();
+    const action = afterExit.current;
+    afterExit.current = null;
+    reset();
     action?.();
-  }, [resetSession]);
+  }, [reset]);
+
+  useEffect(() => {
+    if (!locked) return undefined;
+    lockSession('Focus session', endSession);
+    return unlockSession;
+  }, [locked, lockSession, unlockSession, endSession]);
 
   // Choosing to keep focusing also drops whatever the user was about to do.
   useEffect(() => {
-    if (!showExitModal) endActionRef.current = null;
+    if (!showExitModal) afterExit.current = null;
   }, [showExitModal]);
 
-  const shouldLock = phase === 'work' && !idle;
   useEffect(() => {
-    if (!shouldLock) return undefined;
-    lockSession('Pomodoro focus session', endSession);
-    return unlockSession;
-  }, [shouldLock, lockSession, unlockSession, endSession]);
+    navigation.setOptions({ gestureEnabled: !locked });
+  }, [navigation, locked]);
 
-  useEffect(() => {
-    navigation.setOptions({ gestureEnabled: !isFocusLocked });
-  }, [navigation, isFocusLocked]);
-
-  const runExitAction = useCallback(
-    (action: () => void) => {
-      endActionRef.current = action;
+  /** Runs an action that throws away the current session, asking first if there is one. */
+  const discardThen = (action: () => void) => {
+    if (idle || !isWork) {
+      action();
+    } else if (locked) {
+      afterExit.current = action;
       requestExit();
-    },
-    [requestExit],
-  );
+    } else {
+      Alert.alert('End this session?', 'The time so far will not be counted.', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'End session', style: 'destructive', onPress: action },
+      ]);
+    }
+  };
 
   const handleBack = () => {
-    if (isFocusLocked) {
-      runExitAction(() => navigation.goBack());
-      return;
-    }
-    navigation.goBack();
+    if (locked) discardThen(() => navigation.goBack());
+    else navigation.goBack(); // A paused session is kept and offered again on Home.
   };
 
-  const handleReset = () => {
-    if (isFocusLocked) {
-      requestExit();
-      return;
-    }
-    resetSession();
-  };
-
-  const switchMode = (nextMode: Mode) => {
-    if (nextMode === mode) return;
-    const nextPhase = MODE_META[nextMode].phase;
-    if (isFocusLocked && phase === 'work') {
-      runExitAction(() => selectPhase(nextPhase));
-      return;
-    }
-    selectPhase(nextPhase);
-  };
-
-  const toggleTimer = () => {
-    Animated.sequence([
-      Animated.timing(buttonScale, { toValue: 0.94, duration: 80, useNativeDriver: true }),
-      Animated.spring(buttonScale, { toValue: 1, useNativeDriver: true, tension: 200, friction: 10 }),
-    ]).start();
-
+  const handleMain = () => {
     if (running) {
-      pauseSession();
+      pause();
       return;
     }
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    startSession();
+    start();
   };
 
-  const strokeDashoffset = CIRCUMFERENCE * (1 - progress);
-  const glowOpacity = glowAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
+  const endLabel = running
+    ? `Ends at ${formatTime(timer.endsAt as number)}`
+    : idle
+      ? `Would end at ${formatTime(Date.now() + durationMs)}`
+      : 'Paused';
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#0A0A0F" />
+    <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]} edges={['top', 'left', 'right']}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <ScreenHeader title={isWork ? 'Focus' : 'Break'} onBack={handleBack} />
 
-      <Animated.View style={[styles.bgGlow, { opacity: glowOpacity }]}>
-        <LinearGradient
-          colors={[cfg.glowColor, 'transparent']}
-          style={StyleSheet.absoluteFill}
-          start={{ x: 0.5, y: 0.2 }}
-          end={{ x: 0.5, y: 1 }}
-        />
-      </Animated.View>
-
-      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-        <Animated.View style={[styles.header, { opacity: headerOpacity }]}>
-          <TouchableOpacity style={styles.backBtn} onPress={handleBack}>
-            <Text style={styles.backArrow}>←</Text>
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Pomodoro</Text>
-          <View style={styles.statsChip}>
-            <Text style={styles.statsChipText}>🍅 {totalPomodoros}</Text>
-          </View>
-        </Animated.View>
-
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-          <Animated.View style={{ opacity: contentOpacity }}>
-            <View style={styles.modeTabs}>
-              {(Object.keys(MODE_META) as Mode[]).map((m) => (
-                <TouchableOpacity key={m} style={styles.modeTabWrap} onPress={() => switchMode(m)}>
-                  {mode === m ? (
-                    <LinearGradient
-                      colors={MODE_META[m].color}
-                      style={styles.modeTabActive}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 1 }}
-                    >
-                      <Text style={styles.modeTabTextActive}>{MODE_META[m].label}</Text>
-                    </LinearGradient>
-                  ) : (
-                    <View style={styles.modeTab}>
-                      <Text style={styles.modeTabText}>{MODE_META[m].label}</Text>
-                    </View>
-                  )}
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            <Text style={styles.tagline}>{cfg.tagline}</Text>
-
-            <View style={styles.ringWrap}>
-              <Animated.View
-                style={[
-                  styles.glowRing,
-                  {
-                    opacity: glowOpacity,
-                    transform: [{ scale: pulseAnim }],
-                    shadowColor: cfg.color[0],
-                  },
-                ]}
-              />
-
-              <Animated.View style={{ transform: [{ scale: pulseAnim }] }}>
-                <Svg width={SVG_SIZE} height={SVG_SIZE}>
-                  <Circle
-                    cx={SVG_SIZE / 2}
-                    cy={SVG_SIZE / 2}
-                    r={RADIUS}
-                    stroke="rgba(255,255,255,0.06)"
-                    strokeWidth={STROKE}
-                    fill="transparent"
-                  />
-                  <Circle
-                    cx={SVG_SIZE / 2}
-                    cy={SVG_SIZE / 2}
-                    r={RADIUS}
-                    stroke={cfg.color[0]}
-                    strokeWidth={STROKE}
-                    fill="transparent"
-                    strokeDasharray={[CIRCUMFERENCE, CIRCUMFERENCE]}
-                    strokeDashoffset={isFinite(strokeDashoffset) ? strokeDashoffset : 0}
-                    strokeLinecap="round"
-                    rotation={-90}
-                    origin={`${SVG_SIZE / 2}, ${SVG_SIZE / 2}`}
-                  />
-                </Svg>
-
-                <View style={styles.timerInner}>
-                  <Text style={[styles.timerText, { color: progress > 0 ? cfg.color[1] : '#fff' }]}>
-                    {formatClock(leftMs)}
-                  </Text>
-                  <Text style={styles.timerLabel}>
-                    {running ? '● running' : idle ? 'ready' : '○ paused'}
-                  </Text>
-                </View>
-              </Animated.View>
-            </View>
-
-            <View style={styles.sessionDots}>
-              {[0, 1, 2, 3].map((i) => (
-                <View key={i} style={styles.sessionDotWrap}>
-                  {i < completedInCycle ? (
-                    <LinearGradient
-                      colors={MODE_META.focus.color}
-                      style={styles.sessionDotFilled}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 1 }}
-                    />
-                  ) : (
-                    <View style={styles.sessionDotEmpty} />
-                  )}
-                </View>
-              ))}
-              <Text style={styles.sessionDotLabel}>{completedInCycle}/4 sessions</Text>
-            </View>
-
-            <View style={styles.btnRow}>
-              <TouchableOpacity style={styles.resetBtnWrap} onPress={handleReset} activeOpacity={0.8}>
-                <View style={styles.resetBtn}>
-                  <Text style={styles.resetBtnText}>↺  Reset</Text>
-                </View>
-              </TouchableOpacity>
-
-              <Animated.View style={[styles.mainBtnWrap, { transform: [{ scale: buttonScale }] }]}>
+        {!running && (
+          <View style={[styles.segments, { backgroundColor: colors.surfaceSecondary }]} accessibilityRole="tablist">
+            {PHASES.map((item) => {
+              const selected = item.phase === phase;
+              return (
                 <TouchableOpacity
-                  onPress={toggleTimer}
-                  activeOpacity={0.85}
-                  accessibilityRole="button"
-                  accessibilityLabel={running ? 'Pause' : idle ? 'Start' : 'Resume'}
+                  key={item.phase}
+                  accessibilityRole="tab"
+                  aria-selected={selected}
+                  onPress={() => !selected && discardThen(() => selectPhase(item.phase))}
+                  style={[styles.segment, selected && { backgroundColor: colors.surface }]}
                 >
-                  <LinearGradient
-                    colors={cfg.color}
-                    style={styles.mainBtn}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                  >
-                    <Text style={styles.mainBtnText}>
-                      {running ? '⏸  Pause' : idle ? '▶  Start' : '▶  Resume'}
-                    </Text>
-                  </LinearGradient>
+                  <Text style={[styles.segmentText, { color: selected ? colors.text : colors.textSecondary }]}>
+                    {item.label}
+                  </Text>
                 </TouchableOpacity>
-              </Animated.View>
+              );
+            })}
+          </View>
+        )}
+
+        <View style={styles.dial} accessibilityRole="timer">
+          <Svg width={SIZE} height={SIZE}>
+            <Circle
+              cx={SIZE / 2}
+              cy={SIZE / 2}
+              r={RADIUS}
+              stroke={colors.surfaceSecondary}
+              strokeWidth={STROKE}
+              fill="none"
+            />
+            <Circle
+              cx={SIZE / 2}
+              cy={SIZE / 2}
+              r={RADIUS}
+              stroke={accent}
+              strokeWidth={STROKE}
+              fill="none"
+              strokeDasharray={[CIRCUMFERENCE, CIRCUMFERENCE]}
+              strokeDashoffset={CIRCUMFERENCE * (1 - leftMs / durationMs)}
+              strokeLinecap="round"
+              transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}
+            />
+          </Svg>
+          <View style={styles.dialText}>
+            <Text style={[styles.clock, { color: colors.text }]}>{formatClock(leftMs)}</Text>
+            <Text style={[styles.ends, { color: colors.textSecondary }]}>{endLabel}</Text>
+          </View>
+        </View>
+
+        <Button
+          title={running ? 'Pause' : idle ? (isWork ? 'Start focus' : 'Start break') : 'Resume'}
+          onPress={handleMain}
+        />
+        {!idle && (
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={() => discardThen(reset)}
+            style={styles.secondary}
+          >
+            <Text style={[styles.secondaryText, { color: colors.textSecondary }]}>
+              {isWork ? 'End session' : 'Skip break'}
+            </Text>
+          </TouchableOpacity>
+        )}
+
+        {!running && (
+          <>
+            <View
+              style={styles.cycle}
+              accessible
+              accessibilityLabel={`${cycleDone} of ${POMODOROS_PER_CYCLE} sessions before a long break`}
+            >
+              {Array.from({ length: POMODOROS_PER_CYCLE }, (_, i) => (
+                <View
+                  key={i}
+                  style={[
+                    styles.dot,
+                    { backgroundColor: i < cycleDone ? colors.primary : colors.border },
+                  ]}
+                />
+              ))}
+              <Text style={[styles.cycleText, { color: colors.textSecondary }]}>
+                {cycleDone} of {POMODOROS_PER_CYCLE} before a long break
+              </Text>
             </View>
 
-            {isFocusLocked && (
-              <View style={styles.focusLockBanner}>
-                <Text style={styles.focusLockTitle}>Focus lock active</Text>
-                <Text style={styles.focusLockText}>
-                  Stay in the app — back, reset, and mode changes are guarded until you finish or confirm exit.
+            <View style={[styles.stats, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              {[
+                { label: 'Today', value: formatStudyTime(todayMinutes) },
+                { label: 'Sessions today', value: String(completedToday) },
+                { label: 'Day streak', value: String(streak) },
+              ].map((stat) => (
+                <View key={stat.label} style={styles.stat}>
+                  <Text style={[styles.statValue, { color: colors.text }]}>{stat.value}</Text>
+                  <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{stat.label}</Text>
+                </View>
+              ))}
+            </View>
+
+            {isWork && appsToAvoid.length > 0 && (
+              <View style={styles.avoid}>
+                <Ionicons name="phone-portrait-outline" size={16} color={colors.textSecondary} />
+                <Text style={[styles.avoidText, { color: colors.textSecondary }]}>
+                  Stay off {appsToAvoid.join(', ')} until you finish.
                 </Text>
               </View>
             )}
-
-            <View style={styles.statsStrip}>
-              <View style={styles.statCard}>
-                <Text style={styles.statValue}>{todayStudyMinutes}m</Text>
-                <Text style={styles.statLabel}>Focus today</Text>
-              </View>
-              <View style={styles.statDivider} />
-              <View style={styles.statCard}>
-                <Text style={styles.statValue}>{totalPomodoros}</Text>
-                <Text style={styles.statLabel}>Sessions</Text>
-              </View>
-              <View style={styles.statDivider} />
-              <View style={styles.statCard}>
-                <Text style={styles.statValue}>🔥 {streak}</Text>
-                <Text style={styles.statLabel}>Day streak</Text>
-              </View>
-            </View>
-
-            <View style={styles.quoteCard}>
-              <View style={[styles.quoteAccent, { backgroundColor: cfg.color[0] }]} />
-              <Text style={styles.quoteText}>"{quote}"</Text>
-            </View>
-
-            {phase === 'work' && (
-              <View style={styles.distractionCard}>
-                <Text style={styles.distractionTitle}>🚫  Avoid during focus</Text>
-                <View style={styles.distractionTags}>
-                  {distractionApps.map((app) => (
-                    <View key={app} style={styles.distractionTag}>
-                      <Text style={styles.distractionTagText}>{app}</Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
-            )}
-          </Animated.View>
-        </ScrollView>
-      </SafeAreaView>
-    </View>
+          </>
+        )}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0A0A0F' },
-  safe: { flex: 1 },
-  bgGlow: { position: 'absolute', top: 0, left: 0, right: 0, height: height * 0.6 },
-  scrollContent: { paddingBottom: 32 },
-
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 8,
-  },
-  backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.07)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backArrow: { color: '#fff', fontSize: 18 },
-  headerTitle: {
-    flex: 1,
-    textAlign: 'center',
-    color: '#fff',
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  statsChip: {
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderWidth: 0.5,
-    borderColor: 'rgba(255,255,255,0.12)',
-  },
-  statsChipText: { color: '#fff', fontSize: 13, fontWeight: '600' },
-
-  modeTabs: {
-    flexDirection: 'row',
-    marginHorizontal: 20,
-    marginTop: 8,
-    marginBottom: 12,
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    borderRadius: 14,
-    padding: 4,
-    gap: 4,
-  },
-  modeTabWrap: { flex: 1 },
-  modeTabActive: { borderRadius: 11, paddingVertical: 9, alignItems: 'center' },
-  modeTab: { borderRadius: 11, paddingVertical: 9, alignItems: 'center' },
-  modeTabTextActive: { color: '#fff', fontSize: 12, fontWeight: '700' },
-  modeTabText: { color: 'rgba(255,255,255,0.35)', fontSize: 12, fontWeight: '500' },
-
-  tagline: {
-    textAlign: 'center',
-    color: 'rgba(255,255,255,0.35)',
-    fontSize: 13,
-    marginBottom: 24,
-    letterSpacing: 0.3,
-  },
-
-  ringWrap: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 20,
-    position: 'relative',
-  },
-  glowRing: {
-    position: 'absolute',
-    width: SVG_SIZE + 40,
-    height: SVG_SIZE + 40,
-    borderRadius: (SVG_SIZE + 40) / 2,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.6,
-    shadowRadius: 40,
-    elevation: 20,
-  },
-  timerInner: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  timerText: {
-    fontSize: 52,
-    fontWeight: '700',
-    letterSpacing: -2,
-    fontVariant: ['tabular-nums'],
-  },
-  timerLabel: {
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.25)',
-    marginTop: 4,
-    letterSpacing: 0.5,
-  },
-
-  sessionDots: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginBottom: 28,
-  },
-  sessionDotWrap: {},
-  sessionDotFilled: { width: 12, height: 12, borderRadius: 6 },
-  sessionDotEmpty: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    borderWidth: 0.5,
-    borderColor: 'rgba(255,255,255,0.2)',
-  },
-  sessionDotLabel: {
-    color: 'rgba(255,255,255,0.25)',
-    fontSize: 12,
-    marginLeft: 6,
-  },
-
-  btnRow: {
-    flexDirection: 'row',
-    paddingHorizontal: 20,
-    gap: 12,
-    marginBottom: 24,
-  },
-  resetBtnWrap: { flex: 0.45 },
-  resetBtn: {
-    height: 56,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.07)',
-    borderWidth: 0.5,
-    borderColor: 'rgba(255,255,255,0.12)',
-  },
-  resetBtnText: { color: 'rgba(255,255,255,0.55)', fontSize: 15, fontWeight: '600' },
-  mainBtnWrap: { flex: 0.55 },
-  mainBtn: {
-    height: 56,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.45,
-    shadowRadius: 16,
-    elevation: 10,
-  },
-  mainBtnText: { color: '#fff', fontSize: 16, fontWeight: '700', letterSpacing: 0.3 },
-
-  focusLockBanner: {
-    marginHorizontal: 20,
-    marginBottom: 16,
-    padding: 14,
-    borderRadius: 14,
-    backgroundColor: 'rgba(108,92,231,0.12)',
-    borderWidth: 0.5,
-    borderColor: 'rgba(108,92,231,0.35)',
-  },
-  focusLockTitle: { color: '#fff', fontSize: 13, fontWeight: '700', marginBottom: 4 },
-  focusLockText: { color: 'rgba(255,255,255,0.45)', fontSize: 12, lineHeight: 18 },
-
-  statsStrip: {
-    flexDirection: 'row',
-    marginHorizontal: 20,
-    backgroundColor: 'rgba(255,255,255,0.04)',
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 16,
-    borderWidth: 0.5,
-    borderColor: 'rgba(255,255,255,0.08)',
-    alignItems: 'center',
-  },
-  statCard: { flex: 1, alignItems: 'center' },
-  statValue: { color: '#fff', fontSize: 18, fontWeight: '700', marginBottom: 3 },
-  statLabel: { color: 'rgba(255,255,255,0.3)', fontSize: 11 },
-  statDivider: {
-    width: 0.5,
-    height: 32,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-  },
-
-  quoteCard: {
-    marginHorizontal: 20,
-    marginBottom: 16,
-    backgroundColor: 'rgba(255,255,255,0.04)',
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 0.5,
-    borderColor: 'rgba(255,255,255,0.08)',
-    flexDirection: 'row',
-    gap: 12,
-    alignItems: 'flex-start',
-  },
-  quoteAccent: { width: 3, borderRadius: 2, minHeight: 40 },
-  quoteText: {
-    flex: 1,
-    color: 'rgba(255,255,255,0.45)',
-    fontSize: 13,
-    lineHeight: 20,
-    fontStyle: 'italic',
-  },
-
-  distractionCard: {
-    marginHorizontal: 20,
-    backgroundColor: 'rgba(255,255,255,0.04)',
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 0.5,
-    borderColor: 'rgba(255,255,255,0.08)',
-  },
-  distractionTitle: {
-    color: 'rgba(255,255,255,0.5)',
-    fontSize: 13,
-    fontWeight: '600',
-    marginBottom: 12,
-  },
-  distractionTags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  distractionTag: {
-    backgroundColor: 'rgba(209,0,0,0.12)',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderWidth: 0.5,
-    borderColor: 'rgba(209,0,0,0.25)',
-  },
-  distractionTagText: { color: '#FF6B6B', fontSize: 12, fontWeight: '500' },
+  flex: { flex: 1 },
+  content: { padding: 20, paddingBottom: 40 },
+  segments: { flexDirection: 'row', borderRadius: 12, padding: 4, marginBottom: 8 },
+  segment: { flex: 1, minHeight: 44, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  segmentText: { fontSize: 14, fontWeight: '600' },
+  dial: { alignItems: 'center', justifyContent: 'center', marginVertical: 28 },
+  dialText: { position: 'absolute', alignItems: 'center' },
+  clock: { fontSize: 60, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  ends: { fontSize: 14, marginTop: 4 },
+  secondary: { minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
+  secondaryText: { fontSize: 15, fontWeight: '600' },
+  cycle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginVertical: 24 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+  cycleText: { fontSize: 13, marginLeft: 4 },
+  stats: { flexDirection: 'row', borderRadius: 16, borderWidth: 1, paddingVertical: 16 },
+  stat: { flex: 1, alignItems: 'center' },
+  statValue: { fontSize: 20, fontWeight: '700' },
+  statLabel: { fontSize: 12, marginTop: 2 },
+  avoid: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 20 },
+  avoidText: { flex: 1, fontSize: 13 },
 });

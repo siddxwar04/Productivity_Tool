@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { Text, TextInput } from '../../components/ui/Text';
 import { Subject } from '../../types';
 import { SUBJECT_COLORS } from '../../constants/milestones';
 import { generateId } from '../../utils/helpers';
@@ -55,6 +56,8 @@ export function SubjectsSlide({ subjects, maxSubjects, onSubjectsChange, onConti
             <View style={styles.colors}>
               {SUBJECT_COLORS.map((c) => (
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={`Colour ${c}`}
                   key={c}
                   onPress={() => updateSubject(subject.id, { color: c })}
                   style={[
@@ -66,7 +69,7 @@ export function SubjectsSlide({ subjects, maxSubjects, onSubjectsChange, onConti
               ))}
             </View>
             {subjects.length > 1 && (
-              <TouchableOpacity onPress={() => removeSubject(subject.id)}>
+              <TouchableOpacity accessibilityRole="button" onPress={() => removeSubject(subject.id)}>
                 <Text style={{ color: colors.error, fontSize: 13 }}>Remove</Text>
               </TouchableOpacity>
             )}
@@ -74,7 +77,7 @@ export function SubjectsSlide({ subjects, maxSubjects, onSubjectsChange, onConti
         ))}
 
         {subjects.length < 8 && (
-          <TouchableOpacity onPress={addSubject} style={[styles.addBtn, { borderColor: colors.primary }]}>
+          <TouchableOpacity accessibilityRole="button" onPress={addSubject} style={[styles.addBtn, { borderColor: colors.primary }]}>
             <Text style={{ color: colors.primary, fontWeight: '600' }}>+ Add subject</Text>
           </TouchableOpacity>
         )}
@@ -85,7 +88,7 @@ export function SubjectsSlide({ subjects, maxSubjects, onSubjectsChange, onConti
         <Button title="Continue" onPress={onContinue} style={styles.half} disabled={validCount === 0} haptic />
       </View>
 
-      <TouchableOpacity onPress={onSkipSubjects} style={styles.skipBtn} activeOpacity={0.7}>
+      <TouchableOpacity accessibilityRole="button" onPress={onSkipSubjects} style={styles.skipBtn} activeOpacity={0.7}>
         <Text style={[styles.skipText, { color: colors.textSecondary }]}>Add later</Text>
       </TouchableOpacity>
     </View>

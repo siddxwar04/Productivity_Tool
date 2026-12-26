@@ -1,5 +1,6 @@
 import React, { memo, useMemo, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { Text } from '../../components/ui/Text';
 import { Alert } from '../../utils/alert';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTheme } from '../../theme/ThemeContext';
@@ -162,6 +163,7 @@ export function PlannerScreen({ navigation }: Props) {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.dayPicker}>
               {PLANNER_DAY_INDICES.map((day, index) => (
                 <TouchableOpacity
+                  accessibilityRole="button"
                   key={day}
                   onPress={() => setSelectedDay(day)}
                   style={[
@@ -227,6 +229,7 @@ function ToggleButton({
 }) {
   return (
     <TouchableOpacity
+      accessibilityRole="button"
       onPress={onPress}
       style={[
         styles.toggleBtn,

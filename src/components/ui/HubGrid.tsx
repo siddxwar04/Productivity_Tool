@@ -1,6 +1,7 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text } from './Text';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTheme } from '../../theme/ThemeContext';
 import { HEADING } from '../../utils/typography';
 
@@ -23,6 +24,7 @@ export function HubGrid({ items }: HubGridProps) {
     <View style={styles.grid}>
       {items.map((item) => (
         <TouchableOpacity
+          accessibilityRole="button"
           key={item.id}
           style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
           onPress={item.onPress}

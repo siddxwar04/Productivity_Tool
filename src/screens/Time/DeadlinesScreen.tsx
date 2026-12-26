@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import { Text } from '../../components/ui/Text';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTheme } from '../../theme/ThemeContext';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
@@ -42,6 +43,7 @@ function DeadlineRow({
   return (
     <Animated.View style={{ transform: [{ scale }] }}>
       <TouchableOpacity
+        accessibilityRole="button"
         style={[
           styles.row,
           {
@@ -124,6 +126,7 @@ export function DeadlinesScreen({ navigation }: Props) {
       <View style={styles.filters}>
         {(['active', 'done', 'all'] as const).map((f) => (
           <TouchableOpacity
+            accessibilityRole="button"
             key={f}
             onPress={() => setFilter(f)}
             style={[

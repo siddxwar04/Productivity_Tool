@@ -1,8 +1,7 @@
 import React, { useRef, useState } from 'react';
-import {
-  View, Text, TextInput, TouchableOpacity, StyleSheet, Animated,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import { Text, TextInput } from '../../components/ui/Text';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTheme } from '../../theme/ThemeContext';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
@@ -38,6 +37,7 @@ function HabitRow({
   return (
     <Animated.View style={{ transform: [{ scale }] }}>
       <TouchableOpacity
+        accessibilityRole="button"
         style={[styles.row, { backgroundColor: colors.surface, borderColor: done ? `${habit.color}50` : colors.border }]}
         onPress={handlePress}
         onLongPress={onDelete}
@@ -106,7 +106,7 @@ export function HabitsScreen({ navigation }: Props) {
       {habits.length > 0 && (
         <View style={styles.rings}>
           {habits.map((h) => (
-            <TouchableOpacity key={h.id} onPress={() => handleHabitToggle(h.id)} activeOpacity={0.8}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${h.name}, ${h.completedToday} of ${h.targetPerDay} today`} key={h.id} onPress={() => handleHabitToggle(h.id)} activeOpacity={0.8}>
               <HabitRing
                 name={h.name}
                 progress={h.completedToday / h.targetPerDay}
@@ -164,12 +164,14 @@ export function HabitsScreen({ navigation }: Props) {
           </View>
           <View style={styles.formActions}>
             <TouchableOpacity
+              accessibilityRole="button"
               onPress={() => { setShowAdd(false); setName(''); }}
               style={[styles.cancelBtn, { borderColor: colors.border }]}
             >
               <Text style={[styles.cancelText, { color: colors.textSecondary }]}>Cancel</Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="button"
               onPress={create}
               style={[styles.createBtn, { backgroundColor: colors.primary, opacity: name.trim() ? 1 : 0.45 }]}
             >
@@ -179,6 +181,7 @@ export function HabitsScreen({ navigation }: Props) {
         </View>
       ) : (
         <TouchableOpacity
+          accessibilityRole="button"
           onPress={() => setShowAdd(true)}
           activeOpacity={0.8}
           style={[styles.addBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}

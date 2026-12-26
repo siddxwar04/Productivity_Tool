@@ -3,7 +3,7 @@ import {
   View, Image, ActivityIndicator, TouchableOpacity, StyleSheet, Share, Platform,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Sharing from 'expo-sharing';
 import { useTheme } from '../../theme/ThemeContext';
@@ -30,16 +30,16 @@ export function ResourceViewerScreen({ navigation, route }: Props) {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top']}>
       <View style={[styles.bar, { borderBottomColor: colors.border, backgroundColor: colors.surface }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.iconBtn}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={() => navigation.goBack()} style={styles.iconBtn}>
           <Ionicons name="close" size={24} color={colors.text} />
         </TouchableOpacity>
         <View style={styles.barActions}>
           {type === 'pdf' && Platform.OS !== 'web' && (
-            <TouchableOpacity onPress={() => webRef.current?.reload()} style={styles.iconBtn}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Reload" onPress={() => webRef.current?.reload()} style={styles.iconBtn}>
               <Ionicons name="reload" size={20} color={colors.text} />
             </TouchableOpacity>
           )}
-          <TouchableOpacity onPress={shareFile} style={styles.iconBtn}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Share" onPress={shareFile} style={styles.iconBtn}>
             <Ionicons name="share-outline" size={20} color={colors.text} />
           </TouchableOpacity>
         </View>

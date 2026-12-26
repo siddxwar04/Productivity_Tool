@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text, TextInput } from '../../components/ui/Text';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTheme } from '../../theme/ThemeContext';
 import { Button } from '../../components/ui/Button';
 import { SCREEN_TITLE, LABEL } from '../../utils/typography';
@@ -93,6 +94,7 @@ export function StudyInfoSlide({
           const selected = subjectCount === n;
           return (
             <TouchableOpacity
+              accessibilityRole="button"
               key={n}
               onPress={() => onSubjectCountChange(n)}
               activeOpacity={0.7}
@@ -135,6 +137,7 @@ export function StudyInfoSlide({
         </View>
 
         <TouchableOpacity
+          accessibilityRole="button"
           onPress={handleSkip}
           style={styles.skipBtn}
           activeOpacity={0.6}

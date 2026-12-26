@@ -1,12 +1,6 @@
 import React, { memo, useRef } from 'react';
-import {
-  Animated,
-  PanResponder,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { PlannerBlock } from '../../types';
 import { useTheme } from '../../theme/ThemeContext';
 import {
@@ -89,6 +83,7 @@ export const DraggableStudyBlock = memo(function DraggableStudyBlock({
       ]}
     >
       <Pressable
+        accessibilityRole="button"
         onPress={onPress}
         style={[
           styles.block,

@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { View, Text, Image, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { View, Image, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { Text } from '../../components/ui/Text';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTheme } from '../../theme/ThemeContext';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
@@ -44,6 +45,7 @@ export function YogaScreen({ navigation }: Props) {
           const active = f === filter;
           return (
             <TouchableOpacity
+              accessibilityRole="button"
               key={f}
               onPress={() => setFilter(f)}
               activeOpacity={0.8}
@@ -64,6 +66,7 @@ export function YogaScreen({ navigation }: Props) {
       <View style={styles.list}>
         {videos.map((video) => (
           <TouchableOpacity
+            accessibilityRole="button"
             key={video.id}
             activeOpacity={0.85}
             style={[styles.item, { backgroundColor: colors.surface, borderColor: colors.border }]}

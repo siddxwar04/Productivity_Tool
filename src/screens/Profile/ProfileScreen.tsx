@@ -1,10 +1,9 @@
 import React, { useMemo, useRef } from 'react';
-import {
-  View, Text, TouchableOpacity, Image, StyleSheet,
-} from 'react-native';
+import { View, TouchableOpacity, Image, StyleSheet } from 'react-native';
+import { Text } from '../../components/ui/Text';
 import { Alert } from '../../utils/alert';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 import ViewShot, { ViewShotRef } from 'react-native-view-shot';
 import { useTheme } from '../../theme/ThemeContext';
@@ -111,6 +110,7 @@ export function ProfileScreen({ navigation }: Props) {
     <ScreenWrapper>
       {showProfileCompletionBanner && (
         <TouchableOpacity
+          accessibilityRole="button"
           onPress={() => navigation.navigate('Settings')}
           activeOpacity={0.7}
           style={[
@@ -133,13 +133,13 @@ export function ProfileScreen({ navigation }: Props) {
         <TouchableOpacity onPress={() => navigation.navigate('Settings')} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel="Settings">
           <Ionicons name="settings-outline" size={24} color={colors.text} />
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => navigation.navigate('Notifications')} style={styles.iconBtn}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Notification settings" onPress={() => navigation.navigate('Notifications')} style={styles.iconBtn}>
           <Ionicons name="notifications-outline" size={24} color={colors.text} />
         </TouchableOpacity>
       </View>
 
       <View style={styles.profileHeader}>
-        <TouchableOpacity onPress={pickAvatar}>
+        <TouchableOpacity accessibilityRole="button" onPress={pickAvatar}>
           {avatarUri ? (
             <Image source={{ uri: avatarUri }} style={styles.avatar} />
           ) : (
@@ -202,6 +202,7 @@ export function ProfileScreen({ navigation }: Props) {
       </View>
 
       <TouchableOpacity
+        accessibilityRole="button"
         style={[styles.replayBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}
         onPress={confirmReplayOnboarding}
       >
@@ -210,6 +211,7 @@ export function ProfileScreen({ navigation }: Props) {
       </TouchableOpacity>
 
       <TouchableOpacity
+        accessibilityRole="button"
         style={[styles.shareBtn, { backgroundColor: colors.primary }]}
         onPress={shareAchievements}
       >
@@ -229,6 +231,7 @@ export function ProfileScreen({ navigation }: Props) {
 
       {__DEV__ && (
         <TouchableOpacity
+          accessibilityRole="button"
           onPress={() => {
             Alert.alert(
               'Reset app data?',

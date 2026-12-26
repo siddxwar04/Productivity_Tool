@@ -1,6 +1,7 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from './Text';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useCountdown } from '../../hooks/useCountdown';
 import { formatClock, remainingMs } from '../../services/focus/focusTimer';
 import { useFocusSessionStore } from '../../stores/focusSessionStore';

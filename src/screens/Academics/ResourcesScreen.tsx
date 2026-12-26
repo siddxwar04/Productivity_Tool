@@ -1,10 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   TouchableOpacity,
-  TextInput,
   ScrollView,
   Animated,
   Dimensions,
@@ -16,6 +14,7 @@ import {
   ActivityIndicator,
   Pressable,
 } from 'react-native';
+import { Text, TextInput } from '../../components/ui/Text';
 import { Alert } from '../../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -122,7 +121,6 @@ export function ResourcesScreen({ navigation }: Props) {
   const fabOption1 = useRef(new Animated.Value(0)).current;
   const fabOption2 = useRef(new Animated.Value(0)).current;
   const fabOption3 = useRef(new Animated.Value(0)).current;
-  const glowAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     Animated.stagger(120, [
@@ -130,15 +128,7 @@ export function ResourcesScreen({ navigation }: Props) {
       Animated.timing(listOpacity, { toValue: 1, duration: 400, useNativeDriver: true }),
     ]).start();
 
-    const pulse = Animated.loop(
-      Animated.sequence([
-        Animated.timing(glowAnim, { toValue: 1, duration: 3000, useNativeDriver: true }),
-        Animated.timing(glowAnim, { toValue: 0, duration: 3000, useNativeDriver: true }),
-      ]),
-    );
-    pulse.start();
-    return () => pulse.stop();
-  }, [glowAnim, headerOpacity, listOpacity]);
+  }, [headerOpacity, listOpacity]);
 
   const openResource = (resource: Resource) => {
     if (resource.type === 'pdf' || resource.type === 'image') {
@@ -268,7 +258,6 @@ export function ResourcesScreen({ navigation }: Props) {
   };
 
   const fabSpin = fabRotate.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '45deg'] });
-  const glowOpacity = glowAnim.interpolate({ inputRange: [0, 1], outputRange: [0.3, 0.7] });
 
   const fabOptionStyle = (anim: Animated.Value, offset: number) => ({
     opacity: anim,
@@ -282,18 +271,18 @@ export function ResourcesScreen({ navigation }: Props) {
     <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#0A0A0F" />
 
-      <Animated.View style={[styles.bgGlow, { opacity: glowOpacity }]}>
+      <View style={[styles.bgGlow, { opacity: 0.5 }]}>
         <LinearGradient
           colors={['rgba(108,92,231,0.1)', 'transparent']}
           style={StyleSheet.absoluteFill}
           start={{ x: 0.3, y: 0 }}
           end={{ x: 0.7, y: 1 }}
         />
-      </Animated.View>
+      </View>
 
       <SafeAreaView style={styles.safe}>
         <Animated.View style={[styles.header, { opacity: headerOpacity }]}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" style={styles.backBtn} onPress={() => navigation.goBack()}>
             <Text style={styles.backArrow}>←</Text>
           </TouchableOpacity>
           <View style={styles.headerCenter}>
@@ -301,6 +290,8 @@ export function ResourcesScreen({ navigation }: Props) {
             <Text style={styles.headerSub}>{resources.length} items saved</Text>
           </View>
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={viewMode === 'list' ? 'Show as grid' : 'Show as list'}
             style={styles.viewToggle}
             onPress={() => setViewMode((v) => (v === 'list' ? 'grid' : 'list'))}
           >
@@ -319,7 +310,7 @@ export function ResourcesScreen({ navigation }: Props) {
               onChangeText={setSearch}
             />
             {search.length > 0 ? (
-              <TouchableOpacity onPress={() => setSearch('')}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setSearch('')}>
                 <Text style={styles.clearBtn}>✕</Text>
               </TouchableOpacity>
             ) : null}
@@ -334,7 +325,7 @@ export function ResourcesScreen({ navigation }: Props) {
             contentContainerStyle={styles.filterRow}
           >
             {FILTERS.map((f) => (
-              <TouchableOpacity key={f.key} onPress={() => setFilter(f.key)} style={styles.filterBtnWrap}>
+              <TouchableOpacity accessibilityRole="button" key={f.key} onPress={() => setFilter(f.key)} style={styles.filterBtnWrap}>
                 {filter === f.key ? (
                   <LinearGradient
                     colors={['#6C5CE7', '#A29BFE']}
@@ -408,13 +399,13 @@ export function ResourcesScreen({ navigation }: Props) {
       </SafeAreaView>
 
       {fabOpen ? (
-        <Pressable style={styles.fabBackdrop} onPress={closeFab} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Close menu" style={styles.fabBackdrop} onPress={closeFab} />
       ) : null}
 
       {fabOpen ? (
         <View style={styles.fabOptions} pointerEvents="box-none">
           <Animated.View style={[styles.fabOptionWrap, fabOptionStyle(fabOption3, 180)]}>
-            <TouchableOpacity style={styles.fabOption} onPress={pickPdf} disabled={busy}>
+            <TouchableOpacity accessibilityRole="button" style={styles.fabOption} onPress={pickPdf} disabled={busy}>
               <LinearGradient colors={['#6C5CE7', '#A29BFE']} style={styles.fabOptionBtn} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
                 <Text style={styles.fabOptionIcon}>📄</Text>
               </LinearGradient>
@@ -422,7 +413,7 @@ export function ResourcesScreen({ navigation }: Props) {
             </TouchableOpacity>
           </Animated.View>
           <Animated.View style={[styles.fabOptionWrap, fabOptionStyle(fabOption2, 120)]}>
-            <TouchableOpacity style={styles.fabOption} onPress={pickImage} disabled={busy}>
+            <TouchableOpacity accessibilityRole="button" style={styles.fabOption} onPress={pickImage} disabled={busy}>
               <LinearGradient colors={['#00B894', '#00CEC9']} style={styles.fabOptionBtn} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
                 <Text style={styles.fabOptionIcon}>🖼</Text>
               </LinearGradient>
@@ -430,7 +421,7 @@ export function ResourcesScreen({ navigation }: Props) {
             </TouchableOpacity>
           </Animated.View>
           <Animated.View style={[styles.fabOptionWrap, fabOptionStyle(fabOption1, 60)]}>
-            <TouchableOpacity style={styles.fabOption} onPress={openLinkModal} disabled={busy}>
+            <TouchableOpacity accessibilityRole="button" style={styles.fabOption} onPress={openLinkModal} disabled={busy}>
               <LinearGradient colors={['#E17055', '#D63031']} style={styles.fabOptionBtn} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
                 <Text style={styles.fabOptionIcon}>🔗</Text>
               </LinearGradient>
@@ -440,7 +431,7 @@ export function ResourcesScreen({ navigation }: Props) {
         </View>
       ) : null}
 
-      <TouchableOpacity style={styles.fabWrap} onPress={toggleFab} activeOpacity={0.85} disabled={busy}>
+      <TouchableOpacity accessibilityLabel="Add resource" accessibilityRole="button" style={styles.fabWrap} onPress={toggleFab} activeOpacity={0.85} disabled={busy}>
         <LinearGradient colors={['#7C6FF0', '#6C5CE7']} style={styles.fab} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
           <Animated.Text style={[styles.fabIcon, { transform: [{ rotate: fabSpin }] }]}>+</Animated.Text>
         </LinearGradient>
@@ -465,7 +456,7 @@ export function ResourcesScreen({ navigation }: Props) {
               onChangeText={setLinkUrl}
               autoCapitalize="none"
             />
-            <TouchableOpacity onPress={saveLink} activeOpacity={0.85}>
+            <TouchableOpacity accessibilityRole="button" onPress={saveLink} activeOpacity={0.85}>
               <LinearGradient colors={['#7C6FF0', '#6C5CE7']} style={styles.modalSave} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
                 <Text style={styles.modalSaveText}>Save</Text>
               </LinearGradient>
@@ -522,7 +513,7 @@ function ResourceCard({
             <Text style={styles.resourceDate}>{item.date}</Text>
           </View>
         </View>
-        <TouchableOpacity style={styles.moreBtn} onPress={onDelete}>
+        <TouchableOpacity accessibilityRole="button" style={styles.moreBtn} onPress={onDelete}>
           <Text style={styles.moreBtnText}>···</Text>
         </TouchableOpacity>
       </TouchableOpacity>
@@ -562,7 +553,7 @@ function GridCard({
         },
       ]}
     >
-      <TouchableOpacity activeOpacity={0.75} style={styles.gridCardInner} onPress={onPress} onLongPress={onDelete}>
+      <TouchableOpacity accessibilityRole="button" activeOpacity={0.75} style={styles.gridCardInner} onPress={onPress} onLongPress={onDelete}>
         <LinearGradient colors={item.color} style={styles.gridIcon} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
           <Text style={styles.gridIconText}>{TYPE_ICONS[item.type]}</Text>
         </LinearGradient>

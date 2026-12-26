@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import {
-  View, Text, TextInput, TouchableOpacity, StyleSheet, Linking,
-} from 'react-native';
+import { View, TouchableOpacity, StyleSheet, Linking } from 'react-native';
+import { Text, TextInput } from '../../components/ui/Text';
 import { Alert } from '../../utils/alert';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants from 'expo-constants';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTheme } from '../../theme/ThemeContext';
@@ -43,7 +42,7 @@ interface ActionRowProps {
 function ActionRow({ icon, label, onPress, destructive, colors }: ActionRowProps) {
   const color = destructive ? colors.error : colors.primary;
   return (
-    <TouchableOpacity style={styles.actionRow} onPress={onPress} activeOpacity={0.7}>
+    <TouchableOpacity accessibilityRole="button" style={styles.actionRow} onPress={onPress} activeOpacity={0.7}>
       <View style={[styles.actionIcon, { backgroundColor: `${color}15` }]}>
         <Ionicons name={icon} size={16} color={color} />
       </View>
@@ -160,6 +159,7 @@ export function SettingsScreen({ navigation }: Props) {
         <View style={styles.durationRow}>
           {[15, 25, 30, 45, 50].map((m) => (
             <TouchableOpacity
+              accessibilityRole="button"
               key={m}
               onPress={() => setPomodoro({ ...pomodoro, workMinutes: m })}
               style={[
@@ -183,7 +183,7 @@ export function SettingsScreen({ navigation }: Props) {
           {focusModeApps.map((app) => (
             <View key={app} style={[styles.appChip, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border, borderWidth: 1 }]}>
               <Text style={{ color: colors.text, fontSize: 13 }}>{app}</Text>
-              <TouchableOpacity onPress={() => removeFocusModeApp(app)} hitSlop={{ top: 8, right: 8, bottom: 8, left: 4 }}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Remove ${app}`} onPress={() => removeFocusModeApp(app)} hitSlop={{ top: 8, right: 8, bottom: 8, left: 4 }}>
                 <Ionicons name="close-circle" size={16} color={colors.textMuted} />
               </TouchableOpacity>
             </View>
@@ -200,6 +200,8 @@ export function SettingsScreen({ navigation }: Props) {
             onBlur={() => setFocusedField(null)}
           />
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Add app"
             onPress={() => { if (newApp.trim()) { addFocusModeApp(newApp.trim()); setNewApp(''); } }}
             style={[styles.addBtn, { backgroundColor: colors.primary, opacity: newApp.trim() ? 1 : 0.5 }]}
           >
@@ -216,6 +218,7 @@ export function SettingsScreen({ navigation }: Props) {
         <View style={styles.appearanceRow}>
           {APPEARANCE_OPTIONS.map((opt) => (
             <TouchableOpacity
+              accessibilityRole="button"
               key={opt.value}
               onPress={() => setAppearance(opt.value)}
               style={[
@@ -291,11 +294,11 @@ export function SettingsScreen({ navigation }: Props) {
           />
         ))}
         {subjectsEdit.length < 8 && (
-          <TouchableOpacity onPress={addSubjectRow} style={{ marginBottom: 12 }}>
+          <TouchableOpacity accessibilityRole="button" onPress={addSubjectRow} style={{ marginBottom: 12 }}>
             <Text style={{ color: colors.primary, fontSize: 14, fontWeight: '600' }}>+ Add subject</Text>
           </TouchableOpacity>
         )}
-        <TouchableOpacity onPress={saveProfile} style={[styles.saveProfileBtn, { backgroundColor: colors.primary, marginBottom: 4 }]}>
+        <TouchableOpacity accessibilityRole="button" onPress={saveProfile} style={[styles.saveProfileBtn, { backgroundColor: colors.primary, marginBottom: 4 }]}>
           <Ionicons name="checkmark-circle-outline" size={18} color="#FFF" />
           <Text style={styles.saveProfileText}>Save profile</Text>
         </TouchableOpacity>

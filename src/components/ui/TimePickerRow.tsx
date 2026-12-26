@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { Text } from './Text';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useTheme } from '../../theme/ThemeContext';
 import { formatTimeDisplay, parseTimeString, formatTimeString } from '../../utils/helpers';
@@ -30,6 +31,7 @@ export function TimePickerRow({ label, time, enabled = true, onTimeChange }: Tim
     <View style={[styles.row, { borderBottomColor: colors.border, opacity: enabled ? 1 : 0.5 }]}>
       <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
       <TouchableOpacity
+        accessibilityRole="button"
         onPress={() => enabled && setShowPicker(true)}
         style={[styles.timeBtn, { backgroundColor: colors.surfaceSecondary }]}
         disabled={!enabled}

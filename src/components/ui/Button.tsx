@@ -1,5 +1,6 @@
 import React from 'react';
-import { TouchableOpacity, Text, StyleSheet, ViewStyle, ActivityIndicator } from 'react-native';
+import { TouchableOpacity, StyleSheet, ViewStyle, ActivityIndicator } from 'react-native';
+import { Text } from './Text';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../../theme/ThemeContext';
 import { LABEL } from '../../utils/typography';
@@ -36,6 +37,7 @@ export function Button({ title, onPress, variant = 'primary', disabled, loading,
 
   return (
     <TouchableOpacity
+      accessibilityRole="button"
       onPress={handlePress}
       disabled={disabled || loading}
       style={[

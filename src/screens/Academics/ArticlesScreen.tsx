@@ -1,8 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, memo } from 'react';
 import {
-  View, Text, TouchableOpacity, FlatList, ScrollView,
-  ActivityIndicator, RefreshControl, StyleSheet, Animated, Platform,
+  View,
+  TouchableOpacity,
+  FlatList,
+  ScrollView,
+  ActivityIndicator,
+  RefreshControl,
+  StyleSheet,
+  Animated,
+  Platform,
 } from 'react-native';
+import { Text } from '../../components/ui/Text';
 import { Alert } from '../../utils/alert';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTheme } from '../../theme/ThemeContext';
@@ -47,7 +55,7 @@ const CategoryCard = memo(({ cat, isActive, onPress }: { cat: ArticleCategory; i
   };
 
   return (
-    <TouchableOpacity onPress={handlePress} activeOpacity={1} style={styles.categoryChip}>
+    <TouchableOpacity accessibilityRole="button" onPress={handlePress} activeOpacity={1} style={styles.categoryChip}>
       <Animated.View style={{
         width: 56, height: 56, borderRadius: 18,
         backgroundColor: config.color,
@@ -168,6 +176,7 @@ export function ArticlesScreen({ navigation }: Props) {
           <View style={styles.stateWrap}>
             <Text style={[styles.error, { color: colors.textSecondary }]}>{error}</Text>
             <TouchableOpacity
+              accessibilityRole="button"
               onPress={handleRefresh}
               style={[styles.retry, { backgroundColor: colors.primary }]}
             >

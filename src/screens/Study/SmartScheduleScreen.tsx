@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import { Text } from '../../components/ui/Text';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTheme } from '../../theme/ThemeContext';
@@ -70,7 +71,7 @@ export function SmartScheduleScreen({ navigation }: Props) {
         ))}
       </Animated.View>
 
-      <TouchableOpacity onPress={applyAll} activeOpacity={0.85} style={styles.applyWrap}>
+      <TouchableOpacity accessibilityRole="button" onPress={applyAll} activeOpacity={0.85} style={styles.applyWrap}>
         <LinearGradient
           colors={accentGradient}
           style={styles.applyBtn}

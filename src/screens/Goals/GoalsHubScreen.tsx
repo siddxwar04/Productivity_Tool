@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, StyleSheet, View, TouchableOpacity } from 'react-native';
+import { StyleSheet, View, TouchableOpacity } from 'react-native';
+import { Text } from '../../components/ui/Text';
 import { CompositeNavigationProp, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -48,7 +49,7 @@ export function GoalsHubScreen() {
 
       <View style={styles.examSectionHeader}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>Exam Countdown</Text>
-        <TouchableOpacity onPress={() => openExamSetup()} activeOpacity={0.7}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => openExamSetup()} activeOpacity={0.7}>
           <Text style={[styles.addExamBtn, { color: colors.primary }]}>+ Add exam</Text>
         </TouchableOpacity>
       </View>
@@ -63,6 +64,7 @@ export function GoalsHubScreen() {
         />
       ) : (
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.examEmpty, { borderColor: colors.border, backgroundColor: colors.surface }]}
           onPress={() => openExamSetup()}
           activeOpacity={0.7}

@@ -5,11 +5,10 @@ import {
   SafeAreaView,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Text, TextInput } from '../../components/ui/Text';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { StudyStackParamList } from '../../navigation/types';
 import { SECTION_HEADING } from '../../utils/typography';
@@ -71,28 +70,9 @@ function priorityColor(priority: Priority): string {
   return COLORS.low;
 }
 
-function PulsingDot() {
-  const pulse = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    const animation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0, duration: 700, useNativeDriver: true }),
-      ]),
-    );
-    animation.start();
-    return () => animation.stop();
-  }, [pulse]);
-
-  const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 2.2] });
-  const opacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.55, 0] });
-
+function UrgentDot() {
   return (
     <View style={styles.dotWrap}>
-      <Animated.View
-        style={[styles.dotPulse, { transform: [{ scale }], opacity }]}
-      />
       <View style={styles.dotCore} />
     </View>
   );
@@ -130,11 +110,11 @@ function CalendarModal({ visible, selected, onClose, onSelect }: CalendarModalPr
       <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={onClose}>
         <TouchableOpacity activeOpacity={1} style={styles.calendarCard}>
           <View style={styles.calendarHeader}>
-            <TouchableOpacity onPress={() => goMonth(-1)} style={styles.navBtn}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Previous month" onPress={() => goMonth(-1)} style={styles.navBtn}>
               <Text style={styles.navArrow}>‹</Text>
             </TouchableOpacity>
             <Text style={styles.calendarTitle}>{`${MONTHS[month]} ${year}`}</Text>
-            <TouchableOpacity onPress={() => goMonth(1)} style={styles.navBtn}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Next month" onPress={() => goMonth(1)} style={styles.navBtn}>
               <Text style={styles.navArrow}>›</Text>
             </TouchableOpacity>
           </View>
@@ -158,6 +138,7 @@ function CalendarModal({ visible, selected, onClose, onSelect }: CalendarModalPr
               const isToday = daysBetween(today, date) === 0;
               return (
                 <TouchableOpacity
+                  accessibilityRole="button"
                   key={date.toISOString()}
                   style={styles.dayCell}
                   disabled={isPast}
@@ -183,7 +164,7 @@ function CalendarModal({ visible, selected, onClose, onSelect }: CalendarModalPr
             })}
           </View>
 
-          <TouchableOpacity style={styles.calendarClose} onPress={onClose}>
+          <TouchableOpacity accessibilityRole="button" style={styles.calendarClose} onPress={onClose}>
             <Text style={styles.calendarCloseText}>Cancel</Text>
           </TouchableOpacity>
         </TouchableOpacity>
@@ -238,7 +219,7 @@ export function AddTaskScreen({ navigation }: Props) {
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.headerRow}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" onPress={() => navigation.goBack()} style={styles.backBtn}>
             <Text style={styles.backArrow}>‹</Text>
           </TouchableOpacity>
           <Text style={styles.screenTitle}>Add Assignment</Text>
@@ -260,6 +241,7 @@ export function AddTaskScreen({ navigation }: Props) {
             const active = priority === p;
             return (
               <TouchableOpacity
+                accessibilityRole="button"
                 key={p}
                 style={[
                   styles.priorityBtn,
@@ -278,6 +260,7 @@ export function AddTaskScreen({ navigation }: Props) {
 
         <Text style={styles.label}>Due date</Text>
         <TouchableOpacity
+          accessibilityRole="button"
           style={styles.dateBtn}
           onPress={() => setCalendarOpen(true)}
           activeOpacity={0.8}
@@ -289,6 +272,7 @@ export function AddTaskScreen({ navigation }: Props) {
         </TouchableOpacity>
 
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.saveBtn, !canSave && styles.saveBtnDisabled]}
           onPress={handleSave}
           disabled={!canSave}
@@ -306,7 +290,7 @@ export function AddTaskScreen({ navigation }: Props) {
             <View key={task.id} style={styles.taskCard}>
               <View style={styles.taskTopRow}>
                 <View style={styles.taskTitleWrap}>
-                  {showPulse && <PulsingDot />}
+                  {showPulse && <UrgentDot />}
                   <Text style={styles.taskTitle} numberOfLines={1}>{task.title}</Text>
                 </View>
                 <View style={[styles.badge, { backgroundColor: priorityColor(task.priority) }]}>
@@ -347,7 +331,7 @@ export function AddTaskScreen({ navigation }: Props) {
               Deadline tomorrow! This task has been upgraded to HIGH priority because it is due
               in 1 day and is not yet completed.
             </Text>
-            <TouchableOpacity style={styles.alertBtn} onPress={() => setAlert(null)} activeOpacity={0.85}>
+            <TouchableOpacity accessibilityRole="button" style={styles.alertBtn} onPress={() => setAlert(null)} activeOpacity={0.85}>
               <Text style={styles.alertBtnText}>Got it</Text>
             </TouchableOpacity>
           </View>
@@ -436,7 +420,6 @@ const styles = StyleSheet.create({
   badgeText: { color: COLORS.text, fontSize: 11, fontWeight: '700', letterSpacing: 0.5 },
 
   dotWrap: { width: 16, height: 16, alignItems: 'center', justifyContent: 'center', marginRight: 8 },
-  dotPulse: { position: 'absolute', width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS.high },
   dotCore: { width: 8, height: 8, borderRadius: 4, backgroundColor: COLORS.high },
 
   overlay: {

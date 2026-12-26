@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Animated, Easing } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, StyleSheet, Animated, Easing } from 'react-native';
+import { Text } from '../ui/Text';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTheme } from '../../theme/ThemeContext';
 import { TitleBadge } from './TitleBadge';
 import { LeaderboardEntry } from '../../types/leaderboard';
@@ -35,7 +36,6 @@ function PodiumBlock({ entry, rank }: { entry: LeaderboardEntry; rank: 1 | 2 | 3
 
   const entranceOpacity = useRef(new Animated.Value(0)).current;
   const entranceTranslateY = useRef(new Animated.Value(20)).current;
-  const floatTranslateY = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     Animated.parallel([
@@ -55,30 +55,6 @@ function PodiumBlock({ entry, rank }: { entry: LeaderboardEntry; rank: 1 | 2 | 3
       }),
     ]).start();
   }, [entranceOpacity, entranceTranslateY, rank]);
-
-  useEffect(() => {
-    if (!isFirst) return;
-
-    const floatLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(floatTranslateY, {
-          toValue: -6,
-          duration: 1000,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: true,
-        }),
-        Animated.timing(floatTranslateY, {
-          toValue: 0,
-          duration: 1000,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: true,
-        }),
-      ]),
-    );
-
-    floatLoop.start();
-    return () => floatLoop.stop();
-  }, [floatTranslateY, isFirst]);
 
   const blockContent = (
     <>
@@ -136,9 +112,9 @@ function PodiumBlock({ entry, rank }: { entry: LeaderboardEntry; rank: 1 | 2 | 3
   if (isFirst) {
     return (
       <Animated.View style={[styles.blockWrap, styles.blockCenter, entranceStyle]}>
-        <Animated.View style={{ width: '100%', alignItems: 'center', transform: [{ translateY: floatTranslateY }] }}>
+        <View style={{ width: '100%', alignItems: 'center' }}>
           {blockContent}
-        </Animated.View>
+        </View>
       </Animated.View>
     );
   }

@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   TouchableOpacity,
   Animated,
@@ -9,6 +8,7 @@ import {
   StatusBar,
   Platform,
 } from 'react-native';
+import { Text } from '../../components/ui/Text';
 import { LinearGradient } from 'expo-linear-gradient';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -34,7 +34,6 @@ export function StudyBuddyScreen({ navigation }: Props) {
   const cardOpacity = useRef(new Animated.Value(0)).current;
   const hintOpacity = useRef(new Animated.Value(0)).current;
   const progressWidth = useRef(new Animated.Value(0)).current;
-  const glowAnim = useRef(new Animated.Value(0)).current;
 
   const card = quizCards[currentIndex];
   const total = quizCards.length;
@@ -68,17 +67,6 @@ export function StudyBuddyScreen({ navigation }: Props) {
       useNativeDriver: false,
     }).start();
   }, [cardFlip, cardOpacity, cardScale, currentIndex, hintOpacity, progress, progressWidth, sessionKey]);
-
-  useEffect(() => {
-    const pulse = Animated.loop(
-      Animated.sequence([
-        Animated.timing(glowAnim, { toValue: 1, duration: 2000, useNativeDriver: true }),
-        Animated.timing(glowAnim, { toValue: 0, duration: 2000, useNativeDriver: true }),
-      ]),
-    );
-    pulse.start();
-    return () => pulse.stop();
-  }, [glowAnim, sessionKey]);
 
   const flipCard = () => {
     if (showAnswer) return;
@@ -136,10 +124,6 @@ export function StudyBuddyScreen({ navigation }: Props) {
     inputRange: [0, 1],
     outputRange: ['180deg', '360deg'],
   });
-  const glowOpacity = glowAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.4, 0.8],
-  });
 
   if (finished) {
     return (
@@ -147,7 +131,7 @@ export function StudyBuddyScreen({ navigation }: Props) {
         <StatusBar barStyle="light-content" backgroundColor="#0A0A0F" />
         <SafeAreaView style={styles.safe}>
           <View style={styles.header}>
-            <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" style={styles.backBtn} onPress={() => navigation.goBack()}>
               <Text style={styles.backArrow}>←</Text>
             </TouchableOpacity>
             <View style={styles.headerCenter}>
@@ -163,7 +147,7 @@ export function StudyBuddyScreen({ navigation }: Props) {
               {score.knew}/{total}
             </Text>
             <Text style={styles.completeSub}>Great job! Keep reviewing to improve.</Text>
-            <TouchableOpacity activeOpacity={0.85} onPress={restart}>
+            <TouchableOpacity accessibilityRole="button" activeOpacity={0.85} onPress={restart}>
               <LinearGradient
                 colors={['#7C6FF0', '#6C5CE7']}
                 style={styles.revealBtn}
@@ -183,18 +167,18 @@ export function StudyBuddyScreen({ navigation }: Props) {
     <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#0A0A0F" />
 
-      <Animated.View style={[styles.bgGlow, { opacity: glowOpacity }]}>
+      <View style={[styles.bgGlow, { opacity: 0.5 }]}>
         <LinearGradient
           colors={['rgba(108,92,231,0.12)', 'transparent']}
           style={StyleSheet.absoluteFill}
           start={{ x: 0.5, y: 0 }}
           end={{ x: 0.5, y: 1 }}
         />
-      </Animated.View>
+      </View>
 
       <SafeAreaView style={styles.safe}>
         <View style={styles.header}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" style={styles.backBtn} onPress={() => navigation.goBack()}>
             <Text style={styles.backArrow}>←</Text>
           </TouchableOpacity>
           <View style={styles.headerCenter}>
@@ -267,7 +251,7 @@ export function StudyBuddyScreen({ navigation }: Props) {
             <View style={styles.cardInner}>
               <Text style={styles.cardLabel}>TERM</Text>
               <Text style={styles.cardTerm}>{card?.term}</Text>
-              <TouchableOpacity style={styles.tapHint} onPress={flipCard}>
+              <TouchableOpacity accessibilityRole="button" style={styles.tapHint} onPress={flipCard}>
                 <Text style={styles.tapHintText}>Tap to reveal answer</Text>
               </TouchableOpacity>
             </View>
@@ -303,7 +287,7 @@ export function StudyBuddyScreen({ navigation }: Props) {
 
         <View style={styles.hintRow}>
           {card?.hint ? (
-            <TouchableOpacity onPress={toggleHint} style={styles.hintBtn}>
+            <TouchableOpacity accessibilityRole="button" onPress={toggleHint} style={styles.hintBtn}>
               <Text style={styles.hintBtnText}>
                 {showHint ? 'Hide hint' : '💡 Need a hint?'}
               </Text>
@@ -321,7 +305,7 @@ export function StudyBuddyScreen({ navigation }: Props) {
 
         <View style={styles.actions}>
           {!showAnswer ? (
-            <TouchableOpacity style={styles.revealBtnWrap} activeOpacity={0.85} onPress={flipCard}>
+            <TouchableOpacity accessibilityRole="button" style={styles.revealBtnWrap} activeOpacity={0.85} onPress={flipCard}>
               <LinearGradient
                 colors={['#7C6FF0', '#6C5CE7']}
                 style={styles.revealBtn}
@@ -334,6 +318,7 @@ export function StudyBuddyScreen({ navigation }: Props) {
           ) : (
             <View style={styles.answerBtns}>
               <TouchableOpacity
+                accessibilityRole="button"
                 style={styles.reviewBtnWrap}
                 activeOpacity={0.85}
                 onPress={() => nextCard(false)}
@@ -343,6 +328,7 @@ export function StudyBuddyScreen({ navigation }: Props) {
                 </View>
               </TouchableOpacity>
               <TouchableOpacity
+                accessibilityRole="button"
                 style={styles.knewBtnWrap}
                 activeOpacity={0.85}
                 onPress={() => nextCard(true)}

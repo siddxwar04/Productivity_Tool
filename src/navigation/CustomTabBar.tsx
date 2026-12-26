@@ -1,8 +1,10 @@
 import React, { useRef } from 'react';
-import { View, Text, TouchableOpacity, Animated, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, Animated, StyleSheet } from 'react-native';
+import { Text } from '../components/ui/Text';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusLockStore } from '../stores/focusLockStore';
 import { useTheme } from '../theme/ThemeContext';
 
 const TAB_CONFIG: Record<string, { solid: keyof typeof Ionicons.glyphMap; outline: keyof typeof Ionicons.glyphMap }> = {
@@ -83,6 +85,9 @@ function TabItem({
 export function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const focusing = useFocusLockStore((s) => s.isFocusLocked);
+
+  if (focusing) return null;
 
   return (
     <View

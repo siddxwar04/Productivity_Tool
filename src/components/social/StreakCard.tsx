@@ -1,5 +1,6 @@
 import React, { memo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import { Text } from '../ui/Text';
 import { useTheme } from '../../theme/ThemeContext';
 
 interface StreakCardProps {
@@ -13,6 +14,7 @@ function StreakCardComponent({ friendName, streakCount, onPress }: StreakCardPro
 
   return (
     <TouchableOpacity
+      accessibilityRole="button"
       activeOpacity={onPress ? 0.85 : 1}
       onPress={onPress}
       disabled={!onPress}

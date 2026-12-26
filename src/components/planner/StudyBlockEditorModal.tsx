@@ -1,13 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  TextInput,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-} from 'react-native';
+import { Modal, View, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import { Text, TextInput } from '../ui/Text';
 import { Alert } from '../../utils/alert';
 import { PlannerBlock } from '../../types';
 import { useTheme } from '../../theme/ThemeContext';
@@ -153,6 +146,7 @@ export function StudyBlockEditorModal({
               <View style={styles.chipRow}>
                 {PLANNER_DAY_INDICES.map((day, index) => (
                   <TouchableOpacity
+                    accessibilityRole="button"
                     key={day}
                     onPress={() => setDayOfWeek(day)}
                     style={[
@@ -206,6 +200,7 @@ export function StudyBlockEditorModal({
               <View style={styles.chipRow}>
                 {PRIORITIES.map((item) => (
                   <TouchableOpacity
+                    accessibilityRole="button"
                     key={item}
                     onPress={() => setPriority(item)}
                     style={[
@@ -225,6 +220,8 @@ export function StudyBlockEditorModal({
               <View style={styles.colorRow}>
                 {SUBJECT_COLORS.map((item) => (
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={`Colour ${item}`}
                     key={item}
                     onPress={() => setColor(item)}
                     style={[

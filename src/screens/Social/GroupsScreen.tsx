@@ -1,8 +1,7 @@
 import React, { useRef, useState } from 'react';
-import {
-  View, Text, TextInput, TouchableOpacity, StyleSheet, Animated,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import { Text, TextInput } from '../../components/ui/Text';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTheme } from '../../theme/ThemeContext';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
@@ -41,6 +40,7 @@ function GroupRow({
   return (
     <Animated.View style={{ transform: [{ scale }] }}>
       <TouchableOpacity
+        accessibilityRole="button"
         style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}
         onPress={handlePress}
         activeOpacity={1}
@@ -150,12 +150,14 @@ export function GroupsScreen({ navigation }: Props) {
           </View>
           <View style={styles.formActions}>
             <TouchableOpacity
+              accessibilityRole="button"
               onPress={() => { setShowAdd(false); setName(''); }}
               style={[styles.cancelBtn, { borderColor: colors.border }]}
             >
               <Text style={[styles.cancelText, { color: colors.textSecondary }]}>Cancel</Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="button"
               onPress={() => {
                 if (name.trim()) {
                   addGroup({ name: name.trim(), memberCount: 1 });
@@ -171,6 +173,7 @@ export function GroupsScreen({ navigation }: Props) {
         </View>
       ) : (
         <TouchableOpacity
+          accessibilityRole="button"
           onPress={() => setShowAdd(true)}
           activeOpacity={0.8}
           style={[styles.addBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}

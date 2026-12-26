@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { PlannerBlock } from '../../types';
 import { useTheme } from '../../theme/ThemeContext';
 import {

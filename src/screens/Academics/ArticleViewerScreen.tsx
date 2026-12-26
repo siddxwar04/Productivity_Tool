@@ -7,10 +7,10 @@ import {
   StyleSheet,
   Share,
   Platform,
-  Text,
 } from 'react-native';
+import { Text } from '../../components/ui/Text';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/ThemeContext';
 import { StudyStackParamList } from '../../navigation/types';
@@ -74,19 +74,19 @@ export function ArticleViewerScreen({ navigation, route }: Props) {
 
   const toolbar = (
     <View style={[styles.bar, { borderBottomColor: colors.border, backgroundColor: colors.surface }]}>
-      <TouchableOpacity onPress={() => navigation.goBack()} style={styles.iconBtn}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={() => navigation.goBack()} style={styles.iconBtn}>
         <Ionicons name="close" size={24} color={colors.text} />
       </TouchableOpacity>
       <View style={styles.barActions}>
         {urlIsValid ? (
           <>
-            <TouchableOpacity onPress={handleReload} style={styles.iconBtn}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Reload" onPress={handleReload} style={styles.iconBtn}>
               <Ionicons name="reload" size={20} color={colors.text} />
             </TouchableOpacity>
-            <TouchableOpacity onPress={handleShare} style={styles.iconBtn}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Share" onPress={handleShare} style={styles.iconBtn}>
               <Ionicons name="share-outline" size={20} color={colors.text} />
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => openInBrowser(articleUrl)} style={styles.iconBtn}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open in browser" onPress={() => openInBrowser(articleUrl)} style={styles.iconBtn}>
               <Ionicons name="open-outline" size={20} color={colors.text} />
             </TouchableOpacity>
           </>
@@ -152,7 +152,7 @@ export function ArticleViewerScreen({ navigation, route }: Props) {
           <Text style={[styles.errorBody, { color: colors.textSecondary }]}>
             Articles cannot be opened on this platform.
           </Text>
-          <TouchableOpacity onPress={() => openInBrowser(articleUrl)} style={styles.iconBtn}>
+          <TouchableOpacity accessibilityRole="button" onPress={() => openInBrowser(articleUrl)} style={styles.iconBtn}>
             <Text style={[styles.openLink, { color: colors.primary }]}>Open in browser</Text>
           </TouchableOpacity>
         </View>

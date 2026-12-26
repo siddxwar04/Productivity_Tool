@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import { Text } from '../../components/ui/Text';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTheme } from '../../theme/ThemeContext';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
@@ -32,6 +33,7 @@ function NoteCard({
   return (
     <Animated.View style={{ transform: [{ scale }] }}>
       <TouchableOpacity
+        accessibilityRole="button"
         style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
         onPress={onPress}
         onLongPress={onLongPress}
@@ -92,6 +94,8 @@ export function NotesListScreen({ navigation }: Props) {
         onBack={() => navigation.goBack()}
         right={
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="New note"
             onPress={() => navigation.navigate('NoteEditor', {})}
             style={[styles.addBtn, { backgroundColor: colors.primary }]}
           >

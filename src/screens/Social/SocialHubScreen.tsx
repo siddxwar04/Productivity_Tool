@@ -1,13 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  TextInput,
-} from 'react-native';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import { Text, TextInput } from '../../components/ui/Text';
 import { Alert } from '../../utils/alert';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   CompositeNavigationProp,
   useNavigation,
@@ -125,6 +120,7 @@ export function SocialHubScreen({ navigation: stackNav }: Props) {
       {renderSectionLabel('YOUR SPACES')}
       <View style={styles.spacesGrid}>
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.spaceCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
           activeOpacity={0.8}
           onPress={() => stackNav.navigate('Groups')}
@@ -143,6 +139,7 @@ export function SocialHubScreen({ navigation: stackNav }: Props) {
         </TouchableOpacity>
 
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.spaceCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
           activeOpacity={0.8}
           onPress={() => stackNav.navigate('Peers')}
@@ -163,6 +160,7 @@ export function SocialHubScreen({ navigation: stackNav }: Props) {
 
       <View style={styles.sectionGap} />
       <TouchableOpacity
+        accessibilityRole="button"
         style={[styles.leaderboardBanner, { backgroundColor: `${colors.warning}18`, borderColor: `${colors.warning}55` }]}
         activeOpacity={0.85}
         onPress={() => stackNav.navigate('Leaderboard')}
@@ -224,7 +222,7 @@ export function SocialHubScreen({ navigation: stackNav }: Props) {
         )}
       </View>
 
-      <TouchableOpacity style={styles.inviteRow} onPress={handleInvite} activeOpacity={0.75}>
+      <TouchableOpacity accessibilityRole="button" style={styles.inviteRow} onPress={handleInvite} activeOpacity={0.75}>
         <Ionicons name="person-add-outline" size={18} color={colors.primary} />
         <Text style={[styles.inviteText, { color: colors.primary }]}>Invite a study partner</Text>
       </TouchableOpacity>
@@ -300,7 +298,7 @@ export function SocialHubScreen({ navigation: stackNav }: Props) {
       {filteredPeers.length === 0 ? (
         <Text style={[styles.emptyText, { color: colors.textSecondary }]}>No peers found</Text>
       ) : null}
-      <TouchableOpacity style={styles.inviteRow} onPress={handleInvite} activeOpacity={0.75}>
+      <TouchableOpacity accessibilityRole="button" style={styles.inviteRow} onPress={handleInvite} activeOpacity={0.75}>
         <Ionicons name="person-add-outline" size={18} color={colors.primary} />
         <Text style={[styles.inviteText, { color: colors.primary }]}>Invite a study partner</Text>
       </TouchableOpacity>
@@ -317,6 +315,8 @@ export function SocialHubScreen({ navigation: stackNav }: Props) {
           </Text>
         </View>
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Notifications"
           style={[styles.bellBtn, { backgroundColor: colors.surfaceSecondary }]}
           onPress={handleNotifications}
           activeOpacity={0.8}
@@ -339,7 +339,7 @@ export function SocialHubScreen({ navigation: stackNav }: Props) {
           returnKeyType="search"
         />
         {search.length > 0 ? (
-          <TouchableOpacity onPress={() => setSearch('')}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setSearch('')}>
             <Ionicons name="close-circle" size={18} color={colors.textMuted} />
           </TouchableOpacity>
         ) : null}
@@ -350,6 +350,7 @@ export function SocialHubScreen({ navigation: stackNav }: Props) {
           const active = activeTab === tab.id;
           return (
             <TouchableOpacity
+              accessibilityRole="button"
               key={tab.id}
               style={styles.tabBtn}
               onPress={() => setActiveTab(tab.id)}
@@ -377,6 +378,7 @@ export function SocialHubScreen({ navigation: stackNav }: Props) {
       {activeTab === 'peers' && renderPeersTab()}
       {activeTab === 'leaderboard' && (
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.leaderboardBanner, { backgroundColor: `${colors.warning}18`, borderColor: `${colors.warning}55`, marginTop: 8 }]}
           activeOpacity={0.85}
           onPress={() => stackNav.navigate('Leaderboard')}

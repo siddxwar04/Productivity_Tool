@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { Text } from '../ui/Text';
 import { useTheme } from '../../theme/ThemeContext';
 import { ProgressBar } from '../ui/ProgressBar';
 import { WeeklyPlannerAnalytics } from '../../types/planner';

@@ -1,5 +1,6 @@
 import React, { memo } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { Text } from '../ui/Text';
 import Svg, { Line, Rect } from 'react-native-svg';
 import { useTheme } from '../../theme/ThemeContext';
 import { MoodDayTrend } from '../../stores/moodStore';

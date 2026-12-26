@@ -1,8 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, StyleSheet, Animated, KeyboardAvoidingView, Platform,
+  View,
+  TouchableOpacity,
+  StyleSheet,
+  Animated,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Text, TextInput } from '../../components/ui/Text';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTheme } from '../../theme/ThemeContext';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
@@ -59,6 +65,8 @@ export function NoteEditorScreen({ navigation, route }: Props) {
         right={
           <Animated.View style={{ transform: [{ scale: saveScale }] }}>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Save note"
               onPress={save}
               disabled={!hasChanges}
               style={[

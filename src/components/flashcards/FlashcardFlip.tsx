@@ -1,12 +1,6 @@
 import React, { useRef } from 'react';
-import {
-  Animated,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  Platform,
-} from 'react-native';
+import { Animated, Pressable, StyleSheet, View, Platform } from 'react-native';
+import { Text } from '../ui/Text';
 import { useTheme } from '../../theme/ThemeContext';
 
 interface FlashcardFlipProps {
@@ -62,6 +56,7 @@ export function FlashcardFlip({ front, back, flipped, onFlip, accentColor }: Fla
 
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onFlip}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}

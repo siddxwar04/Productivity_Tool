@@ -1,9 +1,11 @@
-import { Text, TextInput, StyleProp, TextStyle } from 'react-native';
+import { TextStyle } from 'react-native';
 
 export const FONTS = {
   headingBold: 'SpaceGrotesk_700Bold',
   bodyRegular: 'DMSans_400Regular',
   labelMedium: 'DMSans_500Medium',
+  bodySemiBold: 'DMSans_600SemiBold',
+  bodyBold: 'DMSans_700Bold',
 } as const;
 
 /** Large screen titles (ScreenHeader, hub titles, onboarding titles). */
@@ -35,16 +37,9 @@ export const BADGE = {
   fontFamily: FONTS.labelMedium,
 } as const;
 
-type ComponentWithDefaultStyle = {
-  defaultProps?: { style?: StyleProp<TextStyle> };
-};
-
-export function configureDefaultFonts(): void {
-  const defaultStyle = { fontFamily: FONTS.bodyRegular };
-  const TextComponent = Text as typeof Text & ComponentWithDefaultStyle;
-  const TextInputComponent = TextInput as typeof TextInput & ComponentWithDefaultStyle;
-  TextComponent.defaultProps = TextComponent.defaultProps ?? {};
-  TextComponent.defaultProps.style = defaultStyle;
-  TextInputComponent.defaultProps = TextInputComponent.defaultProps ?? {};
-  TextInputComponent.defaultProps.style = defaultStyle;
+export function bodyFontForWeight(weight: TextStyle['fontWeight']): string {
+  const value = weight === 'bold' ? 700 : Number(weight) || 400;
+  if (value >= 700) return FONTS.bodyBold;
+  if (value >= 600) return FONTS.bodySemiBold;
+  return value >= 500 ? FONTS.labelMedium : FONTS.bodyRegular;
 }

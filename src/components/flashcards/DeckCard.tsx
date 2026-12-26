@@ -1,6 +1,7 @@
 import React, { memo, useRef } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTheme } from '../../theme/ThemeContext';
 import { ProgressBar } from '../ui/ProgressBar';
 import { FlashcardDeckStats } from '../../types/flashcard';
@@ -20,6 +21,7 @@ export const DeckCard = memo(function DeckCard({ name, color, categoryIcon, stat
 
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onPress}
       onPressIn={() => Animated.spring(scale, { toValue: 0.98, useNativeDriver: true }).start()}
       onPressOut={() => Animated.spring(scale, { toValue: 1, useNativeDriver: true }).start()}

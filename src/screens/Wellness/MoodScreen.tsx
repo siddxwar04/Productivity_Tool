@@ -1,8 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
-  Text,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   Animated,
@@ -10,9 +8,10 @@ import {
   Platform,
   ScrollView,
 } from 'react-native';
+import { Text, TextInput } from '../../components/ui/Text';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as Haptics from 'expo-haptics';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { RootStackParamList, WellnessStackParamList } from '../../navigation/types';
 import { SECTION_HEADING } from '../../utils/typography';
 import { useTheme } from '../../theme/ThemeContext';
@@ -63,7 +62,7 @@ function MoodOption({ level, selected, onSelect }: MoodOptionProps) {
   };
 
   return (
-    <TouchableOpacity activeOpacity={0.85} onPress={handlePress} style={styles.moodOptionWrap}>
+    <TouchableOpacity accessibilityRole="button" activeOpacity={0.85} onPress={handlePress} style={styles.moodOptionWrap}>
       <Animated.View
         style={[
           styles.moodOption,
@@ -199,6 +198,7 @@ export function LogMoodScreen({ navigation }: Props) {
 
           <Animated.View style={{ transform: [{ scale: saveScale }] }}>
             <TouchableOpacity
+              accessibilityRole="button"
               onPress={save}
               disabled={!selected || saving}
               activeOpacity={0.85}

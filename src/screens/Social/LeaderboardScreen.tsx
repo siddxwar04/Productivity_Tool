@@ -1,12 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  ActivityIndicator,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { Text } from '../../components/ui/Text';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTheme } from '../../theme/ThemeContext';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
@@ -104,12 +99,16 @@ export function LeaderboardScreen({ navigation }: Props) {
   const headerRight = (
     <View style={styles.headerIcons}>
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel="Social hub"
         onPress={() => navigation.navigate('SocialHub')}
         hitSlop={{ top: 10, bottom: 10, left: 6, right: 4 }}
       >
         <Ionicons name="people-outline" size={20} color={colors.text} />
       </TouchableOpacity>
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel="Friends"
         onPress={() => navigation.navigate('Friends')}
         hitSlop={{ top: 10, bottom: 10, left: 4, right: 6 }}
       >
@@ -145,6 +144,7 @@ export function LeaderboardScreen({ navigation }: Props) {
             Add friends to see the leaderboard and compete for the top spot each week.
           </Text>
           <TouchableOpacity
+            accessibilityRole="button"
             style={[styles.inviteBtn, { backgroundColor: colors.primary }]}
             activeOpacity={0.85}
             onPress={() => navigation.navigate('Friends')}
@@ -203,6 +203,7 @@ export function LeaderboardScreen({ navigation }: Props) {
 
       {!showAll && entries.length > PAGE_SIZE && (
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.showMoreBtn, { borderColor: colors.border }]}
           activeOpacity={0.75}
           onPress={() => setShowAll(true)}

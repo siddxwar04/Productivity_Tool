@@ -1,15 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  ActivityIndicator,
-  Share,
-  StyleSheet,
-} from 'react-native';
+import { View, TouchableOpacity, ActivityIndicator, Share, StyleSheet } from 'react-native';
+import { Text, TextInput } from '../../components/ui/Text';
 import { Alert } from '../../utils/alert';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTheme } from '../../theme/ThemeContext';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
@@ -163,6 +156,7 @@ export function FriendsScreen({ navigation }: Props) {
           </View>
         ) : (
           <TouchableOpacity
+            accessibilityRole="button"
             style={[styles.actionBtn, { backgroundColor: colors.primary }]}
             activeOpacity={0.85}
             onPress={() => handleSendRequest(item.userId, item.displayName)}
@@ -187,6 +181,7 @@ export function FriendsScreen({ navigation }: Props) {
       </View>
       <View style={styles.requestBtns}>
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.acceptBtn, { backgroundColor: colors.primary }]}
           activeOpacity={0.85}
           onPress={() => handleAccept(req)}
@@ -194,6 +189,7 @@ export function FriendsScreen({ navigation }: Props) {
           <Text style={styles.acceptBtnText}>Accept</Text>
         </TouchableOpacity>
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.declineBtn, { borderColor: colors.border }]}
           activeOpacity={0.75}
           onPress={() => handleDecline(req)}
@@ -218,6 +214,8 @@ export function FriendsScreen({ navigation }: Props) {
         </Text>
       </View>
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={`Remove ${friend.displayName}`}
         style={[styles.removeBtn, { borderColor: colors.border }]}
         activeOpacity={0.75}
         onPress={() => handleRemove(friend)}
@@ -245,7 +243,7 @@ export function FriendsScreen({ navigation }: Props) {
         />
         {searching && <ActivityIndicator size="small" color={colors.primary} />}
         {query.length > 0 && !searching && (
-          <TouchableOpacity onPress={() => setQuery('')}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')}>
             <Ionicons name="close-circle" size={18} color={colors.textMuted} />
           </TouchableOpacity>
         )}
@@ -306,6 +304,7 @@ export function FriendsScreen({ navigation }: Props) {
 
       {/* ── Share profile ─────────────────────────────────────────────────── */}
       <TouchableOpacity
+        accessibilityRole="button"
         style={[styles.shareBtn, { borderColor: colors.primary }]}
         activeOpacity={0.8}
         onPress={handleShareProfile}

@@ -1,6 +1,7 @@
 import React, { memo } from 'react';
-import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, Image, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text } from './Text';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTheme } from '../../theme/ThemeContext';
 import { Article } from '../../types/article';
 
@@ -23,6 +24,7 @@ function ArticleCardComponent({ article, onPress }: ArticleCardProps) {
 
   return (
     <TouchableOpacity
+      accessibilityRole="button"
       style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
       onPress={() => onPress(article)}
       activeOpacity={0.85}

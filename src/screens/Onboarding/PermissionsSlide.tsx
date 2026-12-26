@@ -1,5 +1,6 @@
 ﻿import React, { useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { Text } from '../../components/ui/Text';
 import { useTheme } from '../../theme/ThemeContext';
 import { Button } from '../../components/ui/Button';
 import { SCREEN_TITLE } from '../../utils/typography';

@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { ReviewRating } from '../../types/flashcard';
 
 interface ReviewRatingButtonsProps {
@@ -39,7 +40,7 @@ function RatingButton({
   const pressOut = () => Animated.spring(scale, { toValue: 1, useNativeDriver: true }).start();
 
   return (
-    <Pressable onPress={onPress} onPressIn={pressIn} onPressOut={pressOut} style={styles.btnWrap}>
+    <Pressable accessibilityRole="button" onPress={onPress} onPressIn={pressIn} onPressOut={pressOut} style={styles.btnWrap}>
       <Animated.View style={[styles.btn, { backgroundColor: color, transform: [{ scale }] }]}>
         <Text style={styles.btnLabel}>{label}</Text>
         <Text style={styles.btnSub}>{sub}</Text>
