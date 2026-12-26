@@ -1,0 +1,16 @@
+[
+  { "name": "Cal Newport", "url": "https://calnewport.com/blog/feed/", "category": "studytips" },
+  { "name": "Oxford Learning", "url": "https://www.oxfordlearning.com/feed/", "category": "studytips" },
+  { "name": "Scott H. Young", "url": "https://www.scotthyoung.com/blog/feed/", "category": "studytips" },
+  { "name": "Khan Academy Blog", "url": "https://blog.khanacademy.org/feed/", "category": "studytips" },
+  { "name": "Exam Study Expert", "url": "https://www.examstudyexpert.com/feed/", "category": "examprep" },
+  { "name": "Lifehack", "url": "https://lifehack.org/feed", "category": "productivity" },
+  { "name": "James Clear", "url": "https://jamesclear.com/feed", "category": "productivity" },
+  { "name": "Zapier Blog", "url": "https://zapier.com/blog/feed/", "category": "productivity" },
+  { "name": "RescueTime Blog", "url": "https://blog.rescuetime.com/feed/", "category": "productivity" },
+  { "name": "Farnam Street", "url": "https://fs.blog/feed/", "category": "timemanagement" },
+  { "name": "Asian Efficiency", "url": "https://www.asianefficiency.com/feed/", "category": "timemanagement" },
+  { "name": "Ness Labs", "url": "https://nesslabs.com/feed", "category": "timemanagement" },
+  { "name": "Psyche Magazine", "url": "https://psyche.co/feed", "category": "wellness" },
+  { "name": "Tiny Buddha", "url": "https://tinybuddha.com/feed/", "category": "wellness" }
+]

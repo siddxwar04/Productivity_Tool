@@ -1,11 +1,15 @@
 import { Platform } from 'react-native';
 import { XMLParser } from 'fast-xml-parser';
+import feedSources from '../constants/feedSources.json';
 import { Article, ArticleCategory, FeedSource } from '../types/article';
 
-const CORS_PROXIES = [
+/**
+ * A browser can't read the feeds itself, because the feeds don't allow other sites to.
+ * It asks Nexara's own server first (api/feed.js), then a public relay.
+ */
+const WEB_READERS = [
+  (url: string) => `/api/feed?url=${encodeURIComponent(url)}`,
   (url: string) => `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`,
-  (url: string) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`,
-  (url: string) => `https://corsproxy.io/?${encodeURIComponent(url)}`,
 ];
 
 const parser = new XMLParser({
@@ -14,26 +18,8 @@ const parser = new XMLParser({
   allowBooleanAttributes: true,
 });
 
-export const FEED_SOURCES: FeedSource[] = [
-  { name: 'Cal Newport', url: 'https://calnewport.com/blog/feed/', category: 'studytips' },
-  { name: 'Oxford Learning', url: 'https://www.oxfordlearning.com/feed/', category: 'studytips' },
-  { name: 'Exam Study Expert', url: 'https://www.examstudyexpert.com/feed/', category: 'examprep' },
-
-  { name: 'Lifehack', url: 'https://lifehack.org/feed', category: 'productivity' },
-  { name: 'James Clear', url: 'https://jamesclear.com/feed', category: 'productivity' },
-  { name: 'Zapier Blog', url: 'https://zapier.com/blog/feed/', category: 'productivity' },
-
-  { name: 'Khan Academy Blog', url: 'https://blog.khanacademy.org/feed/', category: 'studytips' },
-  { name: 'Todoist Blog', url: 'https://todoist.com/inspiration/feed', category: 'productivity' },
-
-  { name: 'Farnam Street', url: 'https://fs.blog/feed/', category: 'timemanagement' },
-  { name: 'Asian Efficiency', url: 'https://www.asianefficiency.com/feed/', category: 'timemanagement' },
-  { name: 'Ness Labs', url: 'https://nesslabs.com/feed', category: 'timemanagement' },
-
-  { name: 'Psyche Magazine', url: 'https://psyche.co/feed', category: 'wellness' },
-  { name: 'Mindful', url: 'https://www.mindful.org/feed/', category: 'wellness' },
-  { name: 'Psychology Today', url: 'https://www.psychologytoday.com/intl/node/feed/rss.xml', category: 'wellness' },
-];
+/** Kept as data so the server reads the same list. */
+export const FEED_SOURCES = feedSources as FeedSource[];
 
 interface RawRssItem {
   guid?: string | { '#text'?: string };
@@ -80,6 +66,32 @@ const buildArticleId = (item: RawRssItem, source: FeedSource, index: number): st
   return `${source.name}-${index}`;
 };
 
+const looksLikeFeed = (text: string): boolean => text.includes('<rss') || text.includes('<feed');
+
+/** A relay may wrap the feed in JSON, and may send it as base64. Returns the feed, or null. */
+export function unwrapFeed(text: string): string | null {
+  let body = text;
+  if (text.trimStart().startsWith('{')) {
+    try {
+      const json = JSON.parse(text) as { contents?: unknown };
+      if (typeof json.contents !== 'string') return null;
+      body = json.contents;
+    } catch {
+      return null;
+    }
+  }
+  const packed = /^data:[^,]*;base64,/.exec(body);
+  if (packed) {
+    try {
+      const bytes = Uint8Array.from(atob(body.slice(packed[0].length)), (c) => c.charCodeAt(0));
+      body = new TextDecoder().decode(bytes);
+    } catch {
+      return null;
+    }
+  }
+  return looksLikeFeed(body) ? body : null;
+}
+
 const fetchXml = async (url: string): Promise<string> => {
   if (Platform.OS !== 'web') {
     const res = await fetch(url, {
@@ -90,32 +102,17 @@ const fetchXml = async (url: string): Promise<string> => {
     return res.text();
   }
 
-  // Web: try each proxy in order until one works
-  let lastError: Error = new Error('All proxies failed');
-
-  for (const buildUrl of CORS_PROXIES) {
+  let lastError: Error = new Error('The feed could not be read');
+  for (const buildUrl of WEB_READERS) {
     try {
-      const res = await fetch(buildUrl(url), { signal: AbortSignal.timeout(8000) });
+      const res = await fetch(buildUrl(url), { signal: AbortSignal.timeout(10000) });
       if (!res.ok) continue;
-
-      const text = await res.text();
-
-      // allorigins wraps in JSON { contents: "..." }
-      // corsproxy and codetabs return raw XML directly
-      try {
-        const json = JSON.parse(text) as { contents?: string };
-        if (json?.contents) return json.contents;
-      } catch {
-        // not JSON — it's raw XML, return as-is
-      }
-
-      if (text.includes('<rss') || text.includes('<feed')) return text;
+      const feed = unwrapFeed(await res.text());
+      if (feed) return feed;
     } catch (e) {
       lastError = e instanceof Error ? e : new Error(String(e));
-      continue;
     }
   }
-
   throw lastError;
 };
 
