@@ -3,7 +3,6 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '../../components/ui/Button';
 import { Choices } from '../../components/ui/Choices';
 import { Field } from '../../components/ui/Field';
-import { HighlightText } from '../../components/ui/HighlightText';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { Text } from '../../components/ui/Text';
@@ -12,16 +11,17 @@ import {
   requestNotificationPermissions,
   rescheduleAllNotifications,
 } from '../../services/notifications/notificationService';
+import { RootScreenProps } from '../../navigation/types';
 import { useDeadlinesStore } from '../../stores/deadlinesStore';
 import { useUserProfileStore } from '../../stores/userProfileStore';
 import { useTheme } from '../../theme/ThemeContext';
 import { SPACE, TYPE } from '../../theme/tokens';
 
-type Step = 'welcome' | 'goal' | 'deadline' | 'reminders';
+type Step = 'goal' | 'deadline' | 'reminders';
 
 const STEPS: Step[] = isNotificationSupported()
-  ? ['welcome', 'goal', 'deadline', 'reminders']
-  : ['welcome', 'goal', 'deadline'];
+  ? ['goal', 'deadline', 'reminders']
+  : ['goal', 'deadline'];
 
 const HOURS = [1, 2, 3, 4].map((h) => ({ value: h, label: `${h}h` }));
 
@@ -40,7 +40,7 @@ function endOfDay(daysAhead: number): string {
 }
 
 /** Asks only for what the first session needs. The rest lives under You. */
-export function OnboardingFlow() {
+export function OnboardingFlow({ navigation }: RootScreenProps<'Onboarding'>) {
   const { colors } = useTheme();
   const profile = useUserProfileStore.getState();
   const completeOnboarding = useUserProfileStore((s) => s.completeOnboarding);
@@ -54,14 +54,15 @@ export function OnboardingFlow() {
   const [asking, setAsking] = useState(false);
   const step = STEPS[index];
 
-  const finish = () => {
-    if (title.trim()) {
-      addDeadline({ title: title.trim(), dueAt: endOfDay(dueIn), priority: 'medium', completed: false });
+  const finish = (dueTitle = title.trim()) => {
+    if (dueTitle) {
+      addDeadline({ title: dueTitle, dueAt: endOfDay(dueIn), priority: 'medium', completed: false });
     }
     completeOnboarding({ displayName: name, goals: { studyHoursPerDay: hours } });
+    navigation.goBack();
   };
   const next = () => (index === STEPS.length - 1 ? finish() : setIndex(index + 1));
-  const back = index > 0 ? () => setIndex(index - 1) : undefined;
+  const back = () => (index > 0 ? setIndex(index - 1) : navigation.goBack());
 
   const allowReminders = async () => {
     setAsking(true);
@@ -71,22 +72,6 @@ export function OnboardingFlow() {
       finish(); // Whatever the answer, it can be changed later under You.
     }
   };
-
-  if (step === 'welcome') {
-    return (
-      <ScreenWrapper edges={['top', 'bottom', 'left', 'right']} style={styles.page}>
-        <View style={styles.hero}>
-          <HighlightText animated progress={0.72} label="Nexara" style={styles.brand}>
-            Nexara
-          </HighlightText>
-          <Text style={[styles.pitch, { color: colors.text }]}>
-            Pick one thing to study. Focus on it. See the work add up.
-          </Text>
-        </View>
-        <Button title="Get started" onPress={next} />
-      </ScreenWrapper>
-    );
-  }
 
   return (
     <ScreenWrapper edges={['top', 'bottom', 'left', 'right']} style={styles.page}>
@@ -125,7 +110,7 @@ export function OnboardingFlow() {
             variant="ghost"
             onPress={() => {
               setTitle('');
-              if (index === STEPS.length - 1) completeOnboarding({ displayName: name, goals: { studyHoursPerDay: hours } });
+              if (index === STEPS.length - 1) finish('');
               else setIndex(index + 1);
             }}
           />
@@ -134,7 +119,7 @@ export function OnboardingFlow() {
       {step === 'reminders' && (
         <>
           <Button title="Turn on reminders" onPress={allowReminders} loading={asking} />
-          <Button title="Not now" variant="ghost" onPress={finish} disabled={asking} />
+          <Button title="Not now" variant="ghost" onPress={() => finish()} disabled={asking} />
         </>
       )}
     </ScreenWrapper>
@@ -143,9 +128,6 @@ export function OnboardingFlow() {
 
 const styles = StyleSheet.create({
   page: { flexGrow: 1, paddingBottom: SPACE.gutter },
-  hero: { flexGrow: 1, justifyContent: 'center' },
-  brand: { fontSize: 72, lineHeight: 88 },
-  pitch: { fontSize: TYPE.title, lineHeight: 30, marginTop: SPACE.gutter, maxWidth: 340 },
   body: { flexGrow: 1 },
   gap: { height: SPACE.xl },
   label: { fontSize: TYPE.body, fontWeight: '600', marginBottom: SPACE.sm },

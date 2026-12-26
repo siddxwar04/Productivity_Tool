@@ -8,7 +8,6 @@ import { Text } from '../../components/ui/Text';
 import { RootScreenProps } from '../../navigation/types';
 import { exportCalendarIcs } from '../../services/calendarService';
 import { clearAllData, exportAllData, pickBackup, restoreBackup } from '../../services/exportData';
-import { useUserProfileStore } from '../../stores/userProfileStore';
 import { useTheme } from '../../theme/ThemeContext';
 import { SPACE, TYPE } from '../../theme/tokens';
 import { Alert } from '../../utils/alert';
@@ -27,7 +26,6 @@ const FACTS = [
 
 export function DataScreen({ navigation }: Props) {
   const { colors } = useTheme();
-  const replayOnboarding = useUserProfileStore((s) => s.replayOnboarding);
 
   const run = (job: () => Promise<void>) => () => {
     job().catch(() => Alert.alert("Couldn't save the file", 'Check that this device has free space, then try again.'));
@@ -59,13 +57,18 @@ export function DataScreen({ navigation }: Props) {
     }
   };
 
+  const clear = async () => {
+    await clearAllData();
+    navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
+  };
+
   const confirmClear = () =>
     Alert.alert(
       'Delete everything?',
       "Your sessions, notes, deadlines, files and settings are deleted from this device. This can't be undone.",
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete everything', style: 'destructive', onPress: () => void clearAllData() },
+        { text: 'Delete everything', style: 'destructive', onPress: () => void clear() },
       ],
     );
 
@@ -82,7 +85,7 @@ export function DataScreen({ navigation }: Props) {
         <ListRow icon="download-outline" title="Save a copy" subtitle="One file, without your PDFs and images" onPress={run(exportAllData)} />
         <ListRow icon="push-outline" title="Load a copy" subtitle="Replaces what is in Nexara now" onPress={() => void loadCopy()} />
         <ListRow icon="calendar-outline" title="Export deadlines" subtitle="An .ics file for your calendar app" onPress={run(exportCalendarIcs)} />
-        <ListRow icon="refresh-outline" title="See the welcome screens again" subtitle="Your data stays" onPress={replayOnboarding} />
+        <ListRow icon="refresh-outline" title="Go through setup again" subtitle="Your data stays" onPress={() => navigation.navigate('Onboarding')} />
         <ListRow icon="trash-outline" title="Delete everything" destructive onPress={confirmClear} />
       </Section>
     </ScreenWrapper>

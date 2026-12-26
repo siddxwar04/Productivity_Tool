@@ -12,6 +12,7 @@ import { ThemeProvider } from './src/theme/ThemeContext';
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { FocusLockProvider } from './src/components/FocusLockProvider';
+import { hideLaunchScreen } from './src/services/launchScreen';
 import { useProfileLoadStore } from './src/stores/profileLoadStore';
 import { useUserProfileStore } from './src/stores/userProfileStore';
 
@@ -40,7 +41,7 @@ export default function App() {
   const fontsSettled = fontsLoaded || fontError !== null;
 
   useEffect(() => {
-    if (fontsSettled && (profileSettled || profileFailed)) SplashScreen.hide();
+    if (fontsSettled && (profileSettled || profileFailed)) hideLaunchScreen();
   }, [fontsSettled, profileSettled, profileFailed]);
 
   if (!fontsSettled) return null;

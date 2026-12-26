@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTheme } from '../../theme/ThemeContext';
 import { SPACE } from '../../theme/tokens';
-import { dateKey, shiftDateKey } from '../../utils/dates';
+import { lastDays } from '../../utils/dates';
 import { formatStudyTime } from '../../utils/helpers';
 import { Text } from './Text';
 
@@ -11,17 +11,7 @@ const HEIGHT = 132;
 /** Focus time for each of the last 7 days against the daily goal. */
 export function WeekChart({ history, goalMinutes }: { history: Record<string, number>; goalMinutes: number }) {
   const { colors } = useTheme();
-  const today = dateKey();
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const key = shiftDateKey(today, i - 6);
-    const date = new Date(`${key}T12:00:00`);
-    return {
-      key,
-      minutes: history[key] ?? 0,
-      short: date.toLocaleDateString(undefined, { weekday: 'short' }),
-      long: date.toLocaleDateString(undefined, { weekday: 'long' }),
-    };
-  });
+  const days = lastDays(history);
   const top = Math.max(goalMinutes, ...days.map((d) => d.minutes), 1);
 
   return (
@@ -57,8 +47,8 @@ export function WeekChart({ history, goalMinutes }: { history: Record<string, nu
             maxFontSizeMultiplier={1.3}
             style={[
               styles.day,
-              { color: d.key === today ? colors.text : colors.textSecondary },
-              d.key === today && styles.today,
+              { color: d.key === days[days.length - 1].key ? colors.text : colors.textSecondary },
+              d.key === days[days.length - 1].key && styles.today,
             ]}
           >
             {d.short}

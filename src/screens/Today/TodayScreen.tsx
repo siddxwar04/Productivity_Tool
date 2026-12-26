@@ -10,9 +10,11 @@ import { Mark } from '../../components/ui/Mark';
 import { ScreenWrapper, TAB_EDGES } from '../../components/ui/ScreenWrapper';
 import { Section } from '../../components/ui/Section';
 import { Text } from '../../components/ui/Text';
+import { WeekStrip } from '../../components/ui/WeekStrip';
 import { useCountdown } from '../../hooks/useCountdown';
 import { useStreak } from '../../hooks/useStreak';
 import { TabScreenProps } from '../../navigation/types';
+import { useLaunchScreenGone } from '../../services/launchScreen';
 import { formatClock, remainingMs } from '../../services/focus/focusTimer';
 import { useAnalyticsStore } from '../../stores/analyticsStore';
 import { useDeadlinesStore } from '../../stores/deadlinesStore';
@@ -24,8 +26,9 @@ import { useUserProfileStore } from '../../stores/userProfileStore';
 import { useTheme } from '../../theme/ThemeContext';
 import { RADIUS, SPACE, TYPE } from '../../theme/tokens';
 import { Deadline } from '../../types';
+import { HEADING } from '../../utils/typography';
 import { Exam } from '../../types/exam';
-import { endOfDay, formatDate, formatDue, formatStudyTime } from '../../utils/helpers';
+import { endOfDay, formatDate, greeting, formatDue, formatStudyTime } from '../../utils/helpers';
 
 const MAX_LATE = 2;
 const MAX_NEXT = 4;
@@ -78,7 +81,13 @@ function progressLine(minutes: number, goal: number, streak: number): string {
 }
 
 export function TodayScreen({ navigation }: TabScreenProps<'Today'>) {
-    const { colors } = useTheme();
+  const { colors } = useTheme();
+  const name = useUserProfileStore((s) => s.displayName);
+  const history = useAnalyticsStore((s) => s.dailyHistory);
+  // The highlighter starts across today's time as the logo leaves.
+  const launched = useLaunchScreenGone();
+  const setUp = useUserProfileStore((s) => s.onboardingComplete);
+  const completeOnboarding = useUserProfileStore((s) => s.completeOnboarding);
   const goalMinutes = useUserProfileStore((s) => s.goals.studyHoursPerDay) * 60;
   const todayMinutes = useAnalyticsStore((s) => s.todayStudyMinutes);
   const setLabel = useFocusSessionStore((s) => s.setLabel);
@@ -115,12 +124,14 @@ export function TodayScreen({ navigation }: TabScreenProps<'Today'>) {
 
   return (
     <ScreenWrapper edges={TAB_EDGES}>
-      <Text style={[styles.date, { color: colors.textSecondary }]} accessibilityRole="header">
-        {formatDate()}
+      <Text style={[styles.greeting, { color: colors.text }]} accessibilityRole="header">
+        {greeting(name)}
       </Text>
+      <Text style={[styles.date, { color: colors.textSecondary }]}>{formatDate()}</Text>
+      <Text style={[styles.label, { color: colors.textSecondary }]}>Focused today</Text>
       <HighlightText
         animated
-        progress={goalMinutes > 0 ? todayMinutes / goalMinutes : 1}
+        progress={!launched ? 0 : goalMinutes > 0 ? todayMinutes / goalMinutes : 1}
         label={`Focused ${formatStudyTime(todayMinutes)} of ${formatStudyTime(goalMinutes)} today`}
         style={styles.total}
       >
@@ -129,7 +140,22 @@ export function TodayScreen({ navigation }: TabScreenProps<'Today'>) {
       <Text style={[styles.line, { color: colors.textSecondary }]}>
         {progressLine(todayMinutes, goalMinutes, streak)}
       </Text>
+      <View style={styles.week}>
+        <WeekStrip history={history} onPress={() => navigation.navigate('Progress')} />
+      </View>
       <FocusButton onPress={openFocus} />
+
+      {!setUp && (
+        <Section title="Welcome to Nexara">
+          <Text style={[styles.line, { color: colors.textSecondary }]}>
+            Pick one thing to study. Focus on it. See the work add up.
+          </Text>
+          <View style={styles.welcome}>
+            <Button title="Set your goal" variant="secondary" onPress={() => navigation.navigate('Onboarding')} />
+            <Button title="Not now" variant="ghost" onPress={() => completeOnboarding({ displayName: '', goals: {} })} />
+          </View>
+        </Section>
+      )}
 
       <Section
         title="Due next"
@@ -230,9 +256,13 @@ export function TodayScreen({ navigation }: TabScreenProps<'Today'>) {
 }
 
 const styles = StyleSheet.create({
-  date: { fontSize: TYPE.body, marginBottom: SPACE.sm },
+  welcome: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, marginTop: SPACE.md },
+  greeting: { ...HEADING, fontSize: TYPE.title, lineHeight: 28 },
+  date: { fontSize: TYPE.body, marginTop: 2, marginBottom: SPACE.gutter },
+  label: { fontSize: TYPE.caption, fontWeight: '600', marginBottom: SPACE.xs },
+  week: { marginBottom: SPACE.lg },
   total: { fontSize: TYPE.display, lineHeight: 64 },
-  line: { fontSize: TYPE.body, lineHeight: 21, marginTop: SPACE.sm, marginBottom: SPACE.lg },
+  line: { fontSize: TYPE.body, lineHeight: 21, marginTop: SPACE.sm, marginBottom: SPACE.md },
   due: { width: 88, fontSize: TYPE.caption },
   tag: { fontSize: TYPE.caption },
   habits: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14 },

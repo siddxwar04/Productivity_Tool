@@ -62,8 +62,8 @@ describe('summarizeTopics', () => {
   });
 });
 
-describe('welcome screens', () => {
-  it('keep the profile when someone replays them', () => {
+describe('setup', () => {
+  it('keep the profile when someone goes through it again', () => {
     const subjects = [{ id: 's1', name: 'Calculus', color: '#000' }];
     useUserProfileStore.setState({
       displayName: 'Asha',
@@ -73,7 +73,6 @@ describe('welcome screens', () => {
       goals: { targetGpa: 9, studyHoursPerDay: 2, bedtimeHour: 23 },
       xp: 420,
     });
-    useUserProfileStore.getState().replayOnboarding();
     useUserProfileStore.getState().completeOnboarding({ displayName: '  ', goals: { studyHoursPerDay: 3 } });
 
     expect(useUserProfileStore.getState()).toMatchObject({

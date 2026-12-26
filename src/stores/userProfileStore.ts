@@ -1,4 +1,4 @@
-﻿import { create } from 'zustand';
+import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Subject, UserGoals, UserProfile } from '../types';
@@ -27,7 +27,6 @@ interface UserProfileState extends UserProfile {
   setGoals: (goals: UserGoals) => void;
   setAvatarUri: (uri: string | undefined) => void;
   completeOnboarding: (data: { displayName: string; goals: Partial<UserGoals> }) => void;
-  replayOnboarding: () => void;
   addXp: (amount: number) => void;
   resetProfile: () => void;
   xpToNextLevel: () => number;
@@ -99,7 +98,8 @@ export const useUserProfileStore = create<UserProfileState>()(
         set((s) => ({ subjects: [...s.subjects, subject].slice(0, 8) })),
       removeSubject: (id) =>
         set((s) => ({ subjects: s.subjects.filter((sub) => sub.id !== id) })),
-      setGoals: (goals) => set({ goals }),
+      // Choosing a goal by hand is the setup, wherever it happens.
+      setGoals: (goals) => set({ goals, onboardingComplete: true }),
       setAvatarUri: (avatarUri) => set({ avatarUri }),
       // Merges, because the welcome screens can be replayed by someone with a full profile.
       completeOnboarding: ({ displayName, goals }) =>
@@ -108,7 +108,6 @@ export const useUserProfileStore = create<UserProfileState>()(
           displayName: displayName.trim() || s.displayName,
           goals: { ...s.goals, ...goals },
         })),
-      replayOnboarding: () => set({ onboardingComplete: false }),
       addXp: (amount) => {
         const state = get();
         let newXp = state.xp + amount;

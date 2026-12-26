@@ -8,7 +8,8 @@ import { usePlannerStore } from '../src/stores/plannerStore';
 import { useSettingsStore } from '../src/stores/settingsStore';
 import { useUserProfileStore } from '../src/stores/userProfileStore';
 import { getDaysLeft } from '../src/types/exam';
-import { endOfDay } from '../src/utils/helpers';
+import { lastDays } from '../src/utils/dates';
+import { endOfDay, greeting } from '../src/utils/helpers';
 
 jest.mock('expo-file-system/legacy', () => ({
   documentDirectory: 'file:///new/Documents/',
@@ -87,4 +88,19 @@ it('duplicates a study block without renaming its subject', () => {
   const id = store.addBlock({ title: 'Maths', dayOfWeek: 1, startHour: 9, startMinute: 0, durationMinutes: 60, color: '#000000' } as never);
   store.duplicateBlock(id);
   expect(usePlannerStore.getState().blocks.map((b) => b.title)).toEqual(['Maths', 'Maths']);
+});
+
+describe('Home', () => {
+  it('greets by first name and time of day, or without a name', () => {
+    expect(greeting('Asha Rao', 9)).toBe('Good morning, Asha');
+    expect(greeting('  ', 13)).toBe('Good afternoon');
+    expect(greeting('Student', 20)).toBe('Good evening');
+  });
+
+  it('lists the last 7 days ending today', () => {
+    const days = lastDays({ '2026-12-26': 75, '2026-12-20': 30, '2026-12-19': 99 }, 7, '2026-12-26');
+    expect(days.map((d) => d.minutes)).toEqual([30, 0, 0, 0, 0, 0, 75]);
+    expect(days[6].key).toBe('2026-12-26');
+    expect(days[0].long).toBe('Sunday');
+  });
 });

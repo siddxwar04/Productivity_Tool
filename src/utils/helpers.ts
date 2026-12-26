@@ -90,3 +90,11 @@ export function endOfDay(iso: string): string {
   date.setHours(23, 59, 0, 0);
   return date.toISOString();
 }
+
+/** "Good morning, Asha". Uses the first name only, and none at all if there isn't one. */
+export function greeting(name: string, hour = new Date().getHours()): string {
+  const part = hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
+  const first = name.trim().split(/\s+/)[0];
+  // Older versions saved "Student" for people who never gave a name.
+  return first && first !== 'Student' ? `Good ${part}, ${first}` : `Good ${part}`;
+}
