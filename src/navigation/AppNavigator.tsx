@@ -5,7 +5,9 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { OnboardingFlow } from '../screens/Onboarding/OnboardingFlow';
 import { MainTabNavigator } from './MainTabNavigator';
 import { LogMoodScreen } from '../screens/Wellness/MoodScreen';
+import { useProfileLoadStore } from '../stores/profileLoadStore';
 import { useUserProfileStore } from '../stores/userProfileStore';
+import { LoadErrorScreen } from '../screens/LoadErrorScreen';
 import { useTheme } from '../theme/ThemeContext';
 import { setupNotificationChannels } from '../services/notifications/notificationService';
 import { RootStackParamList } from './types';
@@ -17,6 +19,7 @@ export function AppNavigator() {
   const onboardingComplete = useUserProfileStore((s) => s.onboardingComplete);
   const hydrated = useUserProfileStore((s) => s.hydrated);
   const replayOnboarding = useUserProfileStore((s) => s.replayOnboarding);
+  const loadFailed = useProfileLoadStore((s) => s.failed);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -36,6 +39,8 @@ export function AppNavigator() {
       // ignore — not in a browser context
     }
   }, [hydrated, replayOnboarding]);
+
+  if (loadFailed) return <LoadErrorScreen />;
 
   if (!hydrated || !ready) {
     return (

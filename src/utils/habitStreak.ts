@@ -7,7 +7,7 @@ export function toggleHabit(habit: Habit, today: string): Habit {
 
   if (habit.completedToday >= habit.targetPerDay) {
     // Undoing today gives back exactly the day it added.
-    const streak = habit.lastCompletedDate === today ? Math.max(0, habit.streak - 1) : habit.streak;
+    const streak = (habit.lastCompletedDate ?? '') >= today ? Math.max(0, habit.streak - 1) : habit.streak;
     return {
       ...habit,
       completedToday: 0,
@@ -17,7 +17,8 @@ export function toggleHabit(habit: Habit, today: string): Habit {
   }
 
   const completedToday = habit.completedToday + 1;
-  if (completedToday < habit.targetPerDay || habit.lastCompletedDate === today) {
+  // `>=` because travelling west can put the last completed day ahead of today.
+  if (completedToday < habit.targetPerDay || (habit.lastCompletedDate ?? '') >= today) {
     return { ...habit, completedToday };
   }
   const continued = habit.lastCompletedDate === yesterday;
@@ -31,8 +32,7 @@ export function toggleHabit(habit: Habit, today: string): Habit {
 
 /** Starts a new day: clears check-ins and ends streaks that missed a day. */
 export function startHabitDay(habit: Habit, today: string): Habit {
-  const alive =
-    habit.lastCompletedDate === today || habit.lastCompletedDate === shiftDateKey(today, -1);
+  const alive = (habit.lastCompletedDate ?? '') >= shiftDateKey(today, -1);
   return { ...habit, completedToday: 0, streak: alive ? habit.streak : 0 };
 }
 

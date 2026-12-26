@@ -2,44 +2,68 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { useNotificationSettingsStore } from '../../stores/notificationSettingsStore';
 import { NOTIFICATION_CHANNELS, NOTIFICATION_IDS } from '../notifications/notificationTypes';
-import { isNotificationSupported } from '../notifications/support';
+import { isNotificationSupported, notifyNow } from '../notifications/support';
+import { createSerialQueue } from '../../utils/serialQueue';
+import { PomodoroPhase } from '../../types';
 import { FocusTimer } from './focusTimer';
+
+const enqueue = createSerialQueue();
+
+/** Gives the open app time to announce the end itself and cancel this copy. */
+export const ALERT_GRACE_MS = 1500;
+
+function endMessage(phase: PomodoroPhase): { title: string; body: string } | null {
+  const { pomodoroChime, breakReminders } = useNotificationSettingsStore.getState();
+  if (phase === 'work') {
+    return pomodoroChime
+      ? { title: 'Focus session complete', body: 'Great work. Time for a break.' }
+      : null;
+  }
+  return breakReminders ? { title: 'Break over', body: 'Ready for another focus session?' } : null;
+}
 
 /**
  * The alert is handed to the system when the timer starts, so it arrives even if
  * the app is in the background or closed when the time is up.
  */
-export async function scheduleFocusEndAlert(timer: FocusTimer): Promise<void> {
-  if (!isNotificationSupported() || timer.endsAt === null) return;
-  const { pomodoroChime, breakReminders } = useNotificationSettingsStore.getState();
-  const isWork = timer.phase === 'work';
-  if (isWork ? !pomodoroChime : !breakReminders) return;
+export function scheduleFocusEndAlert(timer: FocusTimer): Promise<void> {
+  const { endsAt } = timer;
+  const message = endMessage(timer.phase);
+  if (!isNotificationSupported() || endsAt === null || !message) return Promise.resolve();
 
-  try {
-    const { status } = await Notifications.getPermissionsAsync();
-    if (status !== 'granted') return;
-    await Notifications.cancelScheduledNotificationAsync(NOTIFICATION_IDS.FOCUS_END);
-    await Notifications.scheduleNotificationAsync({
-      identifier: NOTIFICATION_IDS.FOCUS_END,
-      content: isWork
-        ? { title: 'Focus session complete', body: 'Great work. Time for a break.', sound: true }
-        : { title: 'Break over', body: 'Ready for another focus session?', sound: true },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.DATE,
-        date: timer.endsAt,
-        channelId: Platform.OS === 'android' ? NOTIFICATION_CHANNELS.REMINDERS : undefined,
-      },
-    });
-  } catch (error) {
-    console.error('[focusAlerts] could not schedule the end alert:', error);
-  }
+  return enqueue(async () => {
+    try {
+      const { status } = await Notifications.getPermissionsAsync();
+      if (status !== 'granted') return;
+      await Notifications.scheduleNotificationAsync({
+        identifier: NOTIFICATION_IDS.FOCUS_END,
+        content: { ...message, sound: true },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          date: endsAt + ALERT_GRACE_MS,
+          channelId: Platform.OS === 'android' ? NOTIFICATION_CHANNELS.REMINDERS : undefined,
+        },
+      });
+    } catch (error) {
+      console.error('[focusAlerts] could not schedule the end alert:', error);
+    }
+  });
 }
 
-export async function cancelFocusEndAlert(): Promise<void> {
-  if (!isNotificationSupported()) return;
-  try {
-    await Notifications.cancelScheduledNotificationAsync(NOTIFICATION_IDS.FOCUS_END);
-  } catch (error) {
-    console.error('[focusAlerts] could not cancel the end alert:', error);
-  }
+export function cancelFocusEndAlert(): Promise<void> {
+  if (!isNotificationSupported()) return Promise.resolve();
+  return enqueue(async () => {
+    try {
+      await Notifications.cancelScheduledNotificationAsync(NOTIFICATION_IDS.FOCUS_END);
+    } catch (error) {
+      console.error('[focusAlerts] could not cancel the end alert:', error);
+    }
+  });
+}
+
+/** With the app open, announces the end on time; Android may deliver scheduled alerts late. */
+export async function announcePhaseEnd(phase: PomodoroPhase): Promise<void> {
+  await cancelFocusEndAlert();
+  const message = endMessage(phase);
+  if (message) await notifyNow(message.title, message.body);
 }

@@ -6,9 +6,28 @@ import { useAnalyticsStore } from '../stores/analyticsStore';
 import { useRewardsStore } from '../stores/rewardsStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useUserProfileStore } from '../stores/userProfileStore';
+import { useNotificationSettingsStore } from '../stores/notificationSettingsStore';
+import { announcePhaseEnd } from '../services/focus/focusAlerts';
+import { PomodoroPhase } from '../types';
 import { whenHydrated } from '../utils/hydration';
 
-function signalPhaseEnd(): void {
+const SESSION_KEY = 'nexara-focus-session';
+/** Browsers can stop timers while the computer sleeps, so the clock is re-checked this often. */
+const MAX_WAIT_MS = 5000;
+
+/** On web, another tab may already have finished or cancelled this session. */
+function handledInAnotherTab(endsAt: number): boolean {
+  if (Platform.OS !== 'web') return false;
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(SESSION_KEY) ?? 'null');
+    return saved !== null && saved.state.timer.endsAt !== endsAt;
+  } catch {
+    return false;
+  }
+}
+
+function signalPhaseEnd(phase: PomodoroPhase): void {
+  void announcePhaseEnd(phase);
   if (Platform.OS === 'web') return;
   Vibration.vibrate(400);
   void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -30,10 +49,15 @@ export function useFocusSessionEngine(): void {
       if (!ready || status !== 'running' || endsAt === null) return;
       timeout = setTimeout(
         () => {
-          if (useFocusSessionStore.getState().settle()) signalPhaseEnd();
+          if (Date.now() >= endsAt && handledInAnotherTab(endsAt)) {
+            void useFocusSessionStore.persist.rehydrate();
+            return;
+          }
+          const ended = useFocusSessionStore.getState().settle();
+          if (ended) signalPhaseEnd(ended);
           else arm();
         },
-        Math.max(0, endsAt - Date.now()),
+        Math.min(MAX_WAIT_MS, Math.max(0, endsAt - Date.now())),
       );
     };
 
@@ -41,7 +65,7 @@ export function useFocusSessionEngine(): void {
       if (state.timer !== previous.timer) arm();
     });
     const appState = AppState.addEventListener('change', (state) => {
-      if (ready && state === 'active') useFocusSessionStore.getState().settle();
+      if (ready && state === 'active') arm();
     });
 
     // Crediting a session before the totals have loaded would lose the credit.
@@ -51,10 +75,10 @@ export function useFocusSessionEngine(): void {
       useRewardsStore,
       useSettingsStore,
       useUserProfileStore,
+      useNotificationSettingsStore,
     ]).then(() => {
       if (stopped) return;
       ready = true;
-      useFocusSessionStore.getState().settle();
       arm();
     });
 

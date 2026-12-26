@@ -53,11 +53,14 @@ export const useFocusSessionStore = create<FocusSessionState>()(
       },
 
       reset: () => {
+        // If the time was already up, the session is finished rather than discarded.
+        if (get().settle()) return;
         set({ timer: idleTimer('work') });
         void cancelFocusEndAlert();
       },
 
       selectPhase: (phase) => {
+        get().settle();
         set({ timer: idleTimer(phase) });
         void cancelFocusEndAlert();
       },

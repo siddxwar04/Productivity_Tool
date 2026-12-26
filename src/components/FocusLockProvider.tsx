@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { useTheme } from '../theme/ThemeContext';
 import { useFocusLockStore } from '../stores/focusLockStore';
+import { useCrossTabSync } from '../hooks/useCrossTabSync';
 import { useFocusSessionEngine } from '../hooks/useFocusSessionEngine';
 import { FocusExitModal } from './ui/FocusExitModal';
 import {
@@ -17,6 +18,7 @@ interface FocusLockProviderProps {
 
 export function FocusLockProvider({ children }: FocusLockProviderProps) {
   useFocusSessionEngine();
+  useCrossTabSync();
   const { isDark } = useTheme();
   const isFocusLocked = useFocusLockStore((s) => s.isFocusLocked);
   const requestExit = useFocusLockStore((s) => s.requestExit);

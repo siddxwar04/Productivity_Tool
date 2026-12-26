@@ -2,7 +2,10 @@
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Subject, UserGoals, UserProfile } from '../types';
+import { useProfileLoadStore } from './profileLoadStore';
 import { getXpForLevel, getXpToNextLevel } from '../constants/milestones';
+
+const PROFILE_KEY = 'nexara-user-profile';
 
 const defaultGoals: UserGoals = {
   targetGpa: 8.0,
@@ -119,7 +122,7 @@ export const useUserProfileStore = create<UserProfileState>()(
         }
         set({ xp: newXp, level: newLevel });
       },
-      resetProfile: () => set({ ...initialProfile, hydrated: true }),
+      resetProfile: () => set({ ...initialProfile, avatarUri: undefined, hydrated: true }),
       xpToNextLevel: () => getXpToNextLevel(get().level),
       xpProgress: () => {
         const level = get().level;
@@ -132,7 +135,7 @@ export const useUserProfileStore = create<UserProfileState>()(
       },
     }),
     {
-      name: 'nexara-user-profile',
+      name: PROFILE_KEY,
       version: 3,
       storage: createJSONStorage(() => AsyncStorage),
       migrate: (persisted, version) => {
@@ -141,9 +144,17 @@ export const useUserProfileStore = create<UserProfileState>()(
       },
       merge: (persisted, current) => ({ ...current, ...withDefaults(persisted) }),
       onRehydrateStorage: () => (_state, error) => {
-        if (error) console.error('[userProfileStore] saved profile could not be read:', error);
         // Runs before the store constant is assigned if storage answers synchronously.
-        queueMicrotask(() => useUserProfileStore.getState().setHydrated(true));
+        queueMicrotask(() => {
+          if (error) {
+            console.error('[userProfileStore] saved profile could not be read:', error);
+            useProfileLoadStore.setState({ failed: true });
+            return;
+          }
+          useProfileLoadStore.setState({ failed: false });
+          const { hydrated, setHydrated } = useUserProfileStore.getState();
+          if (!hydrated) setHydrated(true);
+        });
       },
       partialize: (state) => ({
         displayName: state.displayName,
@@ -160,3 +171,15 @@ export const useUserProfileStore = create<UserProfileState>()(
     },
   ),
 );
+
+export async function retryProfileLoad(): Promise<void> {
+  await useUserProfileStore.persist.rehydrate();
+}
+
+/** For a profile that can never be read: sets it aside, then starts with a new one. */
+export async function recoverWithBackup(): Promise<void> {
+  const raw = await AsyncStorage.getItem(PROFILE_KEY).catch(() => null);
+  if (raw !== null) await AsyncStorage.setItem(`${PROFILE_KEY}-backup`, raw);
+  await AsyncStorage.removeItem(PROFILE_KEY);
+  await retryProfileLoad();
+}

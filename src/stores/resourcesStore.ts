@@ -14,7 +14,7 @@ interface ResourcesState {
 
 export const useResourcesStore = create<ResourcesState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       resources: [],
       addResource: (r) =>
         set((s) => ({
@@ -28,7 +28,12 @@ export const useResourcesStore = create<ResourcesState>()(
           }
           return { resources: s.resources.filter((r) => r.id !== id) };
         }),
-      resetResources: () => set({ resources: [] }),
+      resetResources: () => {
+        for (const { localUri } of get().resources) {
+          if (localUri) void deleteResourceFile(localUri);
+        }
+        set({ resources: [] });
+      },
     }),
     { name: 'nexara-resources', storage: createJSONStorage(() => AsyncStorage) },
   ),

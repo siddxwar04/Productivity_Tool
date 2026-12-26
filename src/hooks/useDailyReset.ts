@@ -12,16 +12,18 @@ export function useDailyReset(): void {
   useEffect(() => {
     const resetIfNewDay = () => {
       const today = todayKey();
-      useHabitsStore.getState().resetDailyIfNeeded(today);
-      useAnalyticsStore.getState().resetTodayIfNeeded(today);
+      if (useHabitsStore.persist.hasHydrated()) {
+        useHabitsStore.getState().resetDailyIfNeeded(today);
+      }
+      if (useAnalyticsStore.persist.hasHydrated()) {
+        useAnalyticsStore.getState().resetTodayIfNeeded(today);
+      }
     };
 
     void whenHydrated([useHabitsStore, useAnalyticsStore]).then(resetIfNewDay);
-    const evidence = [useAnalyticsStore, useRewardsStore, useUserProfileStore];
-    void whenHydrated(evidence).then(() => {
-      // Only judge milestones when every record was readable.
-      if (evidence.every((store) => store.persist.hasHydrated())) removeUnearnedMilestones();
-    });
+    void whenHydrated([useAnalyticsStore, useRewardsStore, useUserProfileStore]).then(
+      removeUnearnedMilestones,
+    );
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') resetIfNewDay();
     });

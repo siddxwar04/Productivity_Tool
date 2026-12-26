@@ -4,7 +4,10 @@ import { useNotificationSettingsStore } from '../../stores/notificationSettingsS
 import { useDeadlinesStore } from '../../stores/deadlinesStore';
 import { NOTIFICATION_CHANNELS, NOTIFICATION_IDS } from './notificationTypes';
 import { parseTimeString } from '../../utils/helpers';
+import { createSerialQueue } from '../../utils/serialQueue';
 import { isNotificationSupported } from './support';
+
+const enqueue = createSerialQueue();
 
 const DAILY_IDS: readonly string[] = [
   NOTIFICATION_IDS.HABIT_DAILY,
@@ -196,11 +199,17 @@ export async function rescheduleAllNotifications(): Promise<void> {
     return;
   }
 
-  try {
-    await withTimeout(rescheduleAllNotificationsInternal(), RESCHEDULE_TIMEOUT_MS, 'rescheduleAllNotifications');
-  } catch (error) {
-    console.error('[notificationService] rescheduleAllNotifications failed:', error);
-  }
+  await enqueue(async () => {
+    try {
+      await withTimeout(
+        rescheduleAllNotificationsInternal(),
+        RESCHEDULE_TIMEOUT_MS,
+        'rescheduleAllNotifications',
+      );
+    } catch (error) {
+      console.error('[notificationService] rescheduleAllNotifications failed:', error);
+    }
+  });
 }
 
 async function rescheduleAllNotificationsInternal(): Promise<void> {

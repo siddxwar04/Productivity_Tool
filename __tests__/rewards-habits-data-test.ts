@@ -8,7 +8,8 @@ import { clearAllData } from '../src/services/exportData';
 import { useAnalyticsStore } from '../src/stores/analyticsStore';
 import { useExamStore } from '../src/stores/examStore';
 import { useRewardsStore } from '../src/stores/rewardsStore';
-import { useUserProfileStore } from '../src/stores/userProfileStore';
+import { retryProfileLoad, useUserProfileStore } from '../src/stores/userProfileStore';
+import { useProfileLoadStore } from '../src/stores/profileLoadStore';
 
 const habit = (patch: Partial<Habit> = {}): Habit => ({
   id: 'x', name: 'Read', targetPerDay: 1, completedToday: 0, color: '#000', streak: 0, ...patch,
@@ -70,6 +71,11 @@ describe('habit streaks', () => {
     expect(startHabitDay(h, '2026-03-06').streak).toBe(0);
   });
 
+  it('survives travelling to a time zone where it is still yesterday', () => {
+    const h = habit({ streak: 12, completedToday: 1, lastCompletedDate: '2026-12-27' });
+    expect(startHabitDay(h, '2026-12-26').streak).toBe(12);
+  });
+
   it('keeps a real streak from an older version and drops the sample one', () => {
     expect(migrateHabit(habit({ streak: 4 }), '2026-03-05')).toMatchObject({ streak: 4, lastCompletedDate: '2026-03-04' });
     expect(migrateHabit(habit({ id: 'h2', streak: 5 }), '2026-03-05').streak).toBe(0);
@@ -94,6 +100,31 @@ describe('saved data', () => {
     expect(profile.hydrated).toBe(true);
     expect(profile.goals.studyHoursPerDay).toBe(2);
     expect(profile.subjects).toEqual([]);
+  });
+
+  it('never overwrites a profile that failed to load', async () => {
+    const saved = JSON.stringify({ state: { displayName: 'Asha', onboardingComplete: true, xp: 40 }, version: 3 });
+    await AsyncStorage.setItem('nexara-user-profile', saved);
+    useUserProfileStore.setState({ hydrated: false });
+    await AsyncStorage.setItem('nexara-user-profile', saved);
+    const quiet = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(new Error('disk busy'));
+    await useUserProfileStore.persist.rehydrate();
+    await Promise.resolve();
+    quiet.mockRestore();
+    expect(useProfileLoadStore.getState().failed).toBe(true);
+    expect(await AsyncStorage.getItem('nexara-user-profile')).toBe(saved);
+
+    await retryProfileLoad();
+    await Promise.resolve();
+    expect(useProfileLoadStore.getState().failed).toBe(false);
+    expect(useUserProfileStore.getState()).toMatchObject({ displayName: 'Asha', xp: 40, hydrated: true });
+  });
+
+  it('forgets the profile photo when everything is cleared', async () => {
+    useUserProfileStore.getState().setAvatarUri('file:///photo.jpg');
+    await clearAllData();
+    expect(useUserProfileStore.getState().avatarUri).toBeUndefined();
   });
 
   it('clears exams along with everything else', async () => {

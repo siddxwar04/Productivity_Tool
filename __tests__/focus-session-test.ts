@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { formatClock, pauseTimer, remainingMs, startTimer, idleTimer } from '../src/services/focus/focusTimer';
+import { ALERT_GRACE_MS } from '../src/services/focus/focusAlerts';
 import { useFocusSessionStore } from '../src/stores/focusSessionStore';
 import { useAnalyticsStore } from '../src/stores/analyticsStore';
 import { useSettingsStore } from '../src/stores/settingsStore';
@@ -120,12 +121,29 @@ describe('focus session', () => {
     expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledWith(
       expect.objectContaining({
         identifier: 'focus-end',
-        trigger: expect.objectContaining({ type: 'date', date: START + 25 * MIN }),
+        trigger: expect.objectContaining({ type: 'date', date: START + 25 * MIN + ALERT_GRACE_MS }),
       }),
     );
     jest.clearAllMocks();
     session().pause();
     await flush();
     expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith('focus-end');
+  });
+
+  it('never leaves an alert behind when paused right after starting', async () => {
+    const order: string[] = [];
+    (Notifications.scheduleNotificationAsync as jest.Mock).mockImplementationOnce(async () => order.push('schedule'));
+    (Notifications.cancelScheduledNotificationAsync as jest.Mock).mockImplementationOnce(async () => order.push('cancel'));
+    session().start();
+    session().pause();
+    await flush();
+    expect(order).toEqual(['schedule', 'cancel']);
+  });
+
+  it('counts a session whose time was already up when reset is pressed', () => {
+    session().start();
+    jest.setSystemTime(START + 26 * MIN);
+    session().reset();
+    expect(useAnalyticsStore.getState().totalPomodoros).toBe(1);
   });
 });
