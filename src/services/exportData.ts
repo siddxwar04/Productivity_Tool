@@ -24,6 +24,7 @@ import { useMoodStore } from '../stores/moodStore';
 import { useSleepStore } from '../stores/sleepStore';
 import { useResourcesStore } from '../stores/resourcesStore';
 import { useGroupsStore } from '../stores/groupsStore';
+import { useLeaderboardStore } from '../stores/leaderboardStore';
 import { usePeersStore } from '../stores/peersStore';
 import { useArticleStore } from '../stores/articleStore';
 
@@ -32,7 +33,7 @@ const STORAGE_KEYS = [
   'nexara-habits', 'nexara-deadlines', 'nexara-streak', 'nexara-exams', 'nexara-focus-session', 'nexara-analytics',
   'nexara-rewards', 'nexara-notes', 'nexara-flashcards', 'nexara-grades',
   'nexara-planner', 'nexara-mood', 'nexara-sleep', 'nexara-resources',
-  'nexara-groups', 'nexara-peers', 'article-store',
+  'nexara-groups', 'nexara-peers', 'article-store', 'nexara-leaderboard',
 ];
 
 export async function exportAllData(): Promise<void> {
@@ -141,7 +142,17 @@ export async function restoreBackup(data: Saved): Promise<void> {
   await rescheduleAllNotifications();
 }
 
+/** Deletes the leaderboard account from the server too. If it can't be reached, the rest still goes. */
+async function leaveLeaderboard(): Promise<void> {
+  if (useLeaderboardStore.getState().profile !== null) {
+    const { deleteAccount } = require('./leaderboard/api') as typeof import('./leaderboard/api');
+    await deleteAccount().catch((error) => console.error('[clearAllData] leaderboard', error));
+  }
+  useLeaderboardStore.getState().reset();
+}
+
 export async function clearAllData(): Promise<void> {
+  await leaveLeaderboard();
   useFocusSessionStore.setState({
     timer: idleTimer('work'),
     label: '',

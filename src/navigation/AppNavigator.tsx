@@ -78,6 +78,12 @@ export function AppNavigator() {
         <Stack.Screen name="ArticleViewer" component={Screens.ArticleViewerScreen} options={{ ...MODAL, title: 'Article' }} />
         <Stack.Screen name="Habits" component={Screens.HabitsScreen} options={{ title: 'Habits' }} />
         <Stack.Screen name="Milestones" component={Screens.MilestonesScreen} options={{ title: 'Milestones' }} />
+        <Stack.Screen name="Leaderboard" component={Screens.LeaderboardScreen} options={{ title: 'Leaderboard' }} />
+        <Stack.Screen
+          name="LeaderboardSettings"
+          component={Screens.LeaderboardSettingsScreen}
+          options={{ title: 'Friends and privacy' }}
+        />
         <Stack.Screen name="LogMood" component={Screens.LogMoodScreen} options={{ ...MODAL, title: 'Mood' }} />
         <Stack.Screen name="Sleep" component={Screens.SleepScreen} options={{ title: 'Sleep' }} />
         <Stack.Screen name="Breaks" component={Screens.BreaksScreen} options={{ title: 'Take a break' }} />

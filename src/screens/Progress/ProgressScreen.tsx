@@ -10,6 +10,8 @@ import { Text } from '../../components/ui/Text';
 import { WeekChart } from '../../components/ui/WeekChart';
 import { visibleMilestones } from '../../constants/milestones';
 import { useStreak } from '../../hooks/useStreak';
+import { leaderboardAvailable } from '../../services/leaderboard/config';
+import { useLeaderboardStore } from '../../stores/leaderboardStore';
 import { TabScreenProps } from '../../navigation/types';
 import { useAnalyticsStore } from '../../stores/analyticsStore';
 import { useExamStore } from '../../stores/examStore';
@@ -55,6 +57,7 @@ export function ProgressScreen({ navigation }: TabScreenProps<'Progress'>) {
 
   const habits = useHabitsStore((s) => s.habits);
   const habitsDone = habits.filter((h) => h.completedToday >= h.targetPerDay).length;
+  const onLeaderboard = useLeaderboardStore((s) => s.profile !== null);
   const unlocked = useRewardsStore((s) => s.unlockedMilestoneIds);
   const milestones = visibleMilestones(unlocked);
   const mood = useMoodStore((s) => s.entries.find((e) => e.date === today));
@@ -116,6 +119,14 @@ export function ProgressScreen({ navigation }: TabScreenProps<'Progress'>) {
           value={`${milestones.filter((m) => unlocked.includes(m.id)).length} of ${milestones.length}`}
           onPress={() => navigation.navigate('Milestones')}
         />
+        {/* Only when there is a server for it. */}
+        {leaderboardAvailable && (
+          <ListRow
+            title="Leaderboard"
+            subtitle={onLeaderboard ? undefined : 'Compare focus time with friends or everyone'}
+            onPress={() => navigation.navigate('Leaderboard')}
+          />
+        )}
       </Section>
 
       <Section title="Exams" action={{ label: 'Add', onPress: () => openExam() }}>

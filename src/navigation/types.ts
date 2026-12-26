@@ -34,6 +34,8 @@ export type RootStackParamList = {
   // Progress
   Habits: undefined;
   Milestones: undefined;
+  Leaderboard: undefined;
+  LeaderboardSettings: undefined;
   LogMood: undefined;
   Sleep: undefined;
   Breaks: undefined;

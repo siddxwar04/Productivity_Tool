@@ -8,6 +8,8 @@ import { Text } from '../../components/ui/Text';
 import { RootScreenProps } from '../../navigation/types';
 import { exportCalendarIcs } from '../../services/calendarService';
 import { clearAllData, exportAllData, pickBackup, restoreBackup } from '../../services/exportData';
+import { leaderboardAvailable } from '../../services/leaderboard/config';
+import { useLeaderboardStore } from '../../stores/leaderboardStore';
 import { useTheme } from '../../theme/ThemeContext';
 import { SPACE, TYPE } from '../../theme/tokens';
 import { Alert } from '../../utils/alert';
@@ -15,7 +17,9 @@ import { Alert } from '../../utils/alert';
 type Props = RootScreenProps<'Data'>;
 
 const FACTS = [
-  'Everything you add is stored on this device. There is no account, and Nexara has no server that receives it.',
+  leaderboardAvailable
+    ? 'Everything you add is stored on this device. The one exception is the leaderboard, and only if you join it: then the name you choose and the length of your finished focus sessions are kept on Nexara\'s server.'
+    : 'Everything you add is stored on this device. There is no account, and Nexara has no server that receives it.',
   'Nexara has no ads and no tracking.',
   'Articles, videos and their pictures come from the sites that publish them, and those sites can see that request.',
   ...(Platform.OS === 'web'
@@ -57,6 +61,8 @@ export function DataScreen({ navigation }: Props) {
     }
   };
 
+  const onLeaderboard = useLeaderboardStore((s) => s.profile !== null);
+
   const clear = async () => {
     await clearAllData();
     navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
@@ -65,7 +71,9 @@ export function DataScreen({ navigation }: Props) {
   const confirmClear = () =>
     Alert.alert(
       'Delete everything?',
-      "Your sessions, notes, deadlines, files and settings are deleted from this device. This can't be undone.",
+      onLeaderboard
+        ? "Your sessions, notes, deadlines, files and settings are deleted from this device, and your leaderboard account is deleted from Nexara's server. This can't be undone."
+        : "Your sessions, notes, deadlines, files and settings are deleted from this device. This can't be undone.",
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete everything', style: 'destructive', onPress: () => void clear() },

@@ -20,6 +20,11 @@ export const ArticlesScreen = lazyNamedScreen(() => require('../screens/Academic
 export const ArticleViewerScreen = lazyNamedScreen(() => require('../screens/Academics/ArticleViewerScreen'), 'ArticleViewerScreen');
 export const HabitsScreen = lazyNamedScreen(() => require('../screens/Progress/HabitsScreen'), 'HabitsScreen');
 export const MilestonesScreen = lazyNamedScreen(() => require('../screens/Progress/MilestonesScreen'), 'MilestonesScreen');
+export const LeaderboardScreen = lazyNamedScreen(() => require('../screens/Leaderboard/LeaderboardScreen'), 'LeaderboardScreen');
+export const LeaderboardSettingsScreen = lazyNamedScreen(
+  () => require('../screens/Leaderboard/LeaderboardSettingsScreen'),
+  'LeaderboardSettingsScreen',
+);
 export const LogMoodScreen = lazyNamedScreen(() => require('../screens/Wellness/MoodScreen'), 'LogMoodScreen');
 export const SleepScreen = lazyNamedScreen(() => require('../screens/Wellness/SleepScreen'), 'SleepScreen');
 export const BreaksScreen = lazyNamedScreen(() => require('../screens/Wellness/BreaksScreen'), 'BreaksScreen');

@@ -12,6 +12,11 @@ import {
   startTimer,
 } from '../services/focus/focusTimer';
 import { cancelFocusEndAlert, scheduleFocusEndAlert } from '../services/focus/focusAlerts';
+import {
+  rankedSessionAbandoned,
+  rankedSessionFinished,
+  rankedSessionStarted,
+} from '../services/leaderboard/rankedSessions';
 import { onPomodoroComplete } from '../services/rewardsService';
 import { useAnalyticsStore } from './analyticsStore';
 import { useRewardsStore } from './rewardsStore';
@@ -63,6 +68,8 @@ export const useFocusSessionStore = create<FocusSessionState>()(
         if (next === timer) return;
         set({ timer: next });
         void scheduleFocusEndAlert(next);
+        // Resuming after a pause is the same session, so the server isn't told twice.
+        if (timer.phase === 'work' && timer.status === 'idle') rankedSessionStarted(minutes);
       },
 
       pause: () => {
@@ -75,6 +82,7 @@ export const useFocusSessionStore = create<FocusSessionState>()(
       reset: () => {
         // If the time was already up, the session is finished rather than discarded.
         if (get().settle()) return;
+        if (get().timer.phase === 'work') rankedSessionAbandoned();
         set({ timer: idleTimer('work') });
         void cancelFocusEndAlert();
       },
@@ -82,6 +90,7 @@ export const useFocusSessionStore = create<FocusSessionState>()(
       selectPhase: (phase) => {
         get().settle();
         if (isFinished(get().timer, Date.now())) return;
+        if (get().timer.phase === 'work' && get().timer.status !== 'idle') rankedSessionAbandoned();
         set({ timer: idleTimer(phase) });
         void cancelFocusEndAlert();
       },
@@ -108,6 +117,7 @@ export const useFocusSessionStore = create<FocusSessionState>()(
           completedDate: day,
         });
         onPomodoroComplete(Math.round(timer.durationMs / 60_000), endedAt, get().label);
+        rankedSessionFinished(endedAt);
         return timer.phase;
       },
     }),

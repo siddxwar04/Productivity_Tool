@@ -7,6 +7,7 @@ import { useFlashcardsStore } from '../stores/flashcardsStore';
 import { useFocusSessionStore } from '../stores/focusSessionStore';
 import { useGradesStore } from '../stores/gradesStore';
 import { useHabitsStore } from '../stores/habitsStore';
+import { useLeaderboardStore } from '../stores/leaderboardStore';
 import { useMoodStore } from '../stores/moodStore';
 import { useNotesStore } from '../stores/notesStore';
 import { usePlannerStore } from '../stores/plannerStore';
@@ -23,6 +24,7 @@ const STORES: Record<string, PersistedStore> = {
   'nexara-user-profile': useUserProfileStore,
   'nexara-rewards': useRewardsStore,
   'nexara-habits': useHabitsStore,
+  'nexara-leaderboard': useLeaderboardStore,
   'nexara-deadlines': useDeadlinesStore,
   'nexara-notes': useNotesStore,
   'nexara-flashcards': useFlashcardsStore,

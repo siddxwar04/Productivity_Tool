@@ -9,6 +9,8 @@ import { useUserProfileStore } from '../stores/userProfileStore';
 import { useNotificationSettingsStore } from '../stores/notificationSettingsStore';
 import { signalInBrowser } from '../services/focus/browserSignal';
 import { ALERT_GRACE_MS, announcePhaseEnd, endMessage } from '../services/focus/focusAlerts';
+import { reportFinishedSessions } from '../services/leaderboard/rankedSessions';
+import { useLeaderboardStore } from '../stores/leaderboardStore';
 import { PomodoroPhase } from '../types';
 import { whenHydrated } from '../utils/hydration';
 import { setSteadyTimeout } from '../utils/steadyTimeout';
@@ -85,7 +87,10 @@ export function useFocusSessionEngine(): void {
       if (state.timer !== previous.timer) arm();
     });
     const appState = AppState.addEventListener('change', (state) => {
-      if (ready && state === 'active') arm();
+      if (ready && state === 'active') {
+        arm();
+        void reportFinishedSessions();
+      }
     });
 
     // Usually instant. If something can't be read, carry on: `settle` won't count a session
@@ -97,6 +102,7 @@ export function useFocusSessionEngine(): void {
       useSettingsStore,
       useUserProfileStore,
       useNotificationSettingsStore,
+      useLeaderboardStore,
     ]);
     let loadTimeout: ReturnType<typeof setTimeout> | undefined;
     const waitedLongEnough = new Promise<void>((resolve) => {
@@ -107,6 +113,8 @@ export function useFocusSessionEngine(): void {
       if (stopped) return;
       ready = true;
       arm();
+      // Sessions that finished while offline are sent once the app is open again.
+      void reportFinishedSessions();
     });
 
     return () => {
