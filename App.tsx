@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -18,6 +18,8 @@ import { useProfileLoadStore } from './src/stores/profileLoadStore';
 import { useUserProfileStore } from './src/stores/userProfileStore';
 
 void SplashScreen.preventAutoHideAsync();
+
+const FONT_WAIT_MS = 3000;
 
 function AppContent() {
   return (
@@ -40,8 +42,14 @@ export default function App() {
 
   const profileSettled = useUserProfileStore((s) => s.hydrated);
   const profileFailed = useProfileLoadStore((s) => s.failed);
-  // If the fonts can't load, open with system fonts instead of a blank screen.
-  const fontsSettled = fontsLoaded || fontError !== null;
+  // If the fonts can't load, or are slow to arrive, open with system fonts instead of holding the logo.
+  // On web they swap in by themselves once they finish loading.
+  const [waitedForFonts, setWaitedForFonts] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setWaitedForFonts(true), FONT_WAIT_MS);
+    return () => clearTimeout(id);
+  }, []);
+  const fontsSettled = fontsLoaded || fontError !== null || waitedForFonts;
 
   useEffect(() => {
     if (fontsSettled && (profileSettled || profileFailed)) hideLaunchScreen();
