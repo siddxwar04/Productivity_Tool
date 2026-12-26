@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque/700Bold';
@@ -28,6 +29,8 @@ function AppContent() {
 
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({
+    // Loaded up front so icons are there on the first screen instead of popping in.
+    ...Ionicons.font,
     BricolageGrotesque_700Bold,
     DMSans_400Regular,
     DMSans_500Medium,
