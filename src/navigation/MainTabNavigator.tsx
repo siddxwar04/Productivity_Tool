@@ -8,6 +8,7 @@ import { SocialStackNavigator } from './SocialStackNavigator';
 import { ProfileStackNavigator } from './ProfileStackNavigator';
 import { MainTabParamList } from './types';
 import { CustomTabBar } from './CustomTabBar';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
@@ -19,6 +20,7 @@ export function MainTabNavigator() {
   return (
     <Tab.Navigator
       tabBar={(props) => <CustomTabBar {...props} />}
+      screenLayout={({ children }) => <ErrorBoundary>{children}</ErrorBoundary>}
       screenOptions={{ headerShown: false, lazy: true }}
     >
       <Tab.Screen name="Home" component={HomeScreen} />

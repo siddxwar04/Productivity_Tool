@@ -5,6 +5,7 @@ import { useFonts, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk
 import { DMSans_400Regular, DMSans_500Medium } from '@expo-google-fonts/dm-sans';
 import { ThemeProvider } from './src/theme/ThemeContext';
 import { AppNavigator } from './src/navigation/AppNavigator';
+import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { FocusLockProvider } from './src/components/FocusLockProvider';
 import { configureDefaultFonts } from './src/utils/typography';
 
@@ -37,7 +38,9 @@ export default function App() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ThemeProvider>
-          <AppContent />
+          <ErrorBoundary>
+            <AppContent />
+          </ErrorBoundary>
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
