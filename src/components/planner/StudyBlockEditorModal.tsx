@@ -7,8 +7,8 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-  Alert,
 } from 'react-native';
+import { Alert } from '../../utils/alert';
 import { PlannerBlock } from '../../types';
 import { useTheme } from '../../theme/ThemeContext';
 import { Button } from '../ui/Button';

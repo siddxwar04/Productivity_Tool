@@ -12,11 +12,11 @@ import {
   Platform,
   FlatList,
   Linking,
-  Alert,
   Modal,
   ActivityIndicator,
   Pressable,
 } from 'react-native';
+import { Alert } from '../../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';

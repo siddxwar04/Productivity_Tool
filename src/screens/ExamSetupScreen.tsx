@@ -7,10 +7,10 @@ import {
   TouchableOpacity,
   Switch,
   Platform,
-  Alert,
   Animated,
   ScrollView,
 } from 'react-native';
+import { Alert } from '../utils/alert';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';

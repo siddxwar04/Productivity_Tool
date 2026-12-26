@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, memo } from 'react';
 import {
   View, Text, TouchableOpacity, FlatList, ScrollView,
-  ActivityIndicator, RefreshControl, StyleSheet, Animated, Alert, Platform,
+  ActivityIndicator, RefreshControl, StyleSheet, Animated, Platform,
 } from 'react-native';
+import { Alert } from '../../utils/alert';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTheme } from '../../theme/ThemeContext';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
