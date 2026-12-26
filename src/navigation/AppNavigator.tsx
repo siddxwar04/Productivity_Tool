@@ -49,7 +49,7 @@ export function AppNavigator() {
     <NavigationContainer
       key={navKey}
       theme={navTheme}
-      documentTitle={{ formatter: (options) => (options?.title ? `${options.title} · Nexara` : 'Nexara') }}
+      documentTitle={{ formatter: (options, route) => `${options?.title ?? route?.name ?? 'Today'} · Nexara` }}
     >
       <Stack.Navigator
         screenOptions={{ headerShown: false }}
