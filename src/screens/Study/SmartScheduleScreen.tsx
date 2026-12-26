@@ -14,7 +14,7 @@ import { StudyStackParamList } from '../../navigation/types';
 type Props = NativeStackScreenProps<StudyStackParamList, 'SmartSchedule'>;
 
 export function SmartScheduleScreen({ navigation }: Props) {
-  const { colors } = useTheme();
+  const { colors, accentGradient } = useTheme();
   const suggestions = useMemo(() => generateSmartSchedule(), []);
   const addBlock = usePlannerStore((s) => s.addBlock);
   const today = new Date().getDay();
@@ -72,7 +72,7 @@ export function SmartScheduleScreen({ navigation }: Props) {
 
       <TouchableOpacity onPress={applyAll} activeOpacity={0.85} style={styles.applyWrap}>
         <LinearGradient
-          colors={['#7C3AED', '#6366F1']}
+          colors={accentGradient}
           style={styles.applyBtn}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}

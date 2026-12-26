@@ -20,7 +20,7 @@ function getScoreColor(pct: number): string {
 }
 
 export function GradesScreen({ navigation }: Props) {
-  const { colors } = useTheme();
+  const { colors, accentGradient } = useTheme();
   const grades = useGradesStore((s) => s.grades);
   const addGrade = useGradesStore((s) => s.addGrade);
   const getOverallGpa = useGradesStore((s) => s.getOverallGpa);
@@ -55,7 +55,7 @@ export function GradesScreen({ navigation }: Props) {
       <ScreenHeader title="Grades" onBack={() => navigation.goBack()} />
 
       <LinearGradient
-        colors={['#7C3AED', '#6366F1']}
+        colors={accentGradient}
         style={styles.gpaHero}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}

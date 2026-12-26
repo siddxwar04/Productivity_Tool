@@ -194,10 +194,13 @@ export interface PomodoroSettings {
 
 export type AppearanceMode = 'light' | 'dark' | 'system';
 
+export type AccentPreset = 'cosmic' | 'forest' | 'ocean' | 'ember' | 'rose';
+
 export interface AppSettings {
   pomodoro: PomodoroSettings;
   focusModeApps: string[];
   appearance: AppearanceMode;
+  accentPreset: AccentPreset;
 }
 
 export interface AnalyticsData {

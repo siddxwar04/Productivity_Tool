@@ -72,7 +72,7 @@ export function AnalyticsScreen({ navigation }: Props) {
       <Card>
         <View style={styles.chartHeader}>
           <Text style={[styles.chartTitle, { color: colors.text }]}>Last 7 days</Text>
-          <View style={styles.goalChip}>
+          <View style={[styles.goalChip, { backgroundColor: `${colors.primary}1A` }]}>
             <Ionicons name="flag-outline" size={12} color={colors.primary} />
             <Text style={[styles.goalChipText, { color: colors.primary }]}>Goal: {goalHours}h/day</Text>
           </View>
@@ -134,7 +134,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(99,102,241,0.1)',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 20,

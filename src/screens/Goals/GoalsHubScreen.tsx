@@ -27,6 +27,7 @@ export function GoalsHubScreen() {
 
   const openExamSetup = (examId?: string) => {
     navigation.navigate('Study', {
+      initial: false,
       screen: 'ExamSetup',
       params: examId ? { examId } : undefined,
     });

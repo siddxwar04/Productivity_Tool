@@ -129,7 +129,7 @@ export function ProfileScreen({ navigation }: Props) {
       )}
 
       <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => navigation.navigate('Settings')} style={styles.iconBtn}>
+        <TouchableOpacity onPress={() => navigation.navigate('Settings')} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel="Settings">
           <Ionicons name="settings-outline" size={24} color={colors.text} />
         </TouchableOpacity>
         <TouchableOpacity onPress={() => navigation.navigate('Notifications')} style={styles.iconBtn}>

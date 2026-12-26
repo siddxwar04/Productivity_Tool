@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import React, { useRef, useMemo } from 'react';
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Animated } from 'react-native';
 import { useNavigation, CompositeNavigationProp } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { Card } from '../../components/ui/Card';
-import { Button } from '../../components/ui/Button';
+import { GradientCard } from '../../components/ui/GradientCard';
 import { HabitRing } from '../../components/ui/HabitRing';
 import { ProgressBar } from '../../components/ui/ProgressBar';
 import { useUserProfileStore } from '../../stores/userProfileStore';
@@ -26,9 +26,45 @@ type HomeNav = CompositeNavigationProp<
   NativeStackNavigationProp<RootStackParamList>
 >;
 
+function QuickActionBtn({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  label: string;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  const scaleAnim = useRef(new Animated.Value(1)).current;
+
+  const handlePress = () => {
+    Animated.sequence([
+      Animated.timing(scaleAnim, { toValue: 0.92, duration: 80, useNativeDriver: true }),
+      Animated.spring(scaleAnim, { toValue: 1, friction: 5, tension: 300, useNativeDriver: true }),
+    ]).start();
+    onPress();
+  };
+
+  return (
+    <Animated.View style={[styles.quickBtnWrap, { transform: [{ scale: scaleAnim }] }]}>
+      <TouchableOpacity
+        onPress={handlePress}
+        activeOpacity={1}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        style={[styles.quickBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
+      >
+        <Ionicons name={icon} size={24} color={colors.primary} />
+        <Text style={[styles.quickLabel, { color: colors.textSecondary }]}>{label}</Text>
+      </TouchableOpacity>
+    </Animated.View>
+  );
+}
+
 export function HomeScreen() {
   const navigation = useNavigation<HomeNav>();
-  const { colors } = useTheme();
+  const { colors, accentGradient } = useTheme();
   const displayName = useUserProfileStore((s) => s.displayName);
   const studyGoalHours = useUserProfileStore((s) => s.goals.studyHoursPerDay);
   const habits = useHabitsStore((s) => s.habits);
@@ -55,6 +91,7 @@ export function HomeScreen() {
     [todayStudyMinutes, goalMinutes],
   );
 
+  // `initial: false` keeps the Study hub underneath, so back and re-tapping the tab reach it.
   return (
     <ScreenWrapper>
       <View style={styles.header}>
@@ -65,18 +102,19 @@ export function HomeScreen() {
       </View>
 
       {nextDeadline && (
-        <Card style={{ marginBottom: 24, borderWidth: 1.5, borderColor: colors.primary }}>
-          <Text style={[styles.focusLabel, { color: colors.primary }]}>Today's Focus</Text>
-          <Text style={[styles.focusTitle, { color: colors.text }]}>{nextDeadline.title}</Text>
-          <Text style={[styles.focusCountdown, { color: colors.textSecondary }]}>
-            {formatCountdown(nextDeadline.dueAt)}
-          </Text>
-          <Button
-            title="Start studying"
-            onPress={() => navigation.navigate('Study', { screen: 'Pomodoro' })}
+        <GradientCard style={styles.focusCard}>
+          <Text style={styles.focusLabel}>Today's Focus</Text>
+          <Text style={styles.focusTitle}>{nextDeadline.title}</Text>
+          <Text style={styles.focusCountdown}>{formatCountdown(nextDeadline.dueAt)}</Text>
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Study', { screen: 'Pomodoro', initial: false })}
+            activeOpacity={0.85}
+            accessibilityRole="button"
             style={styles.focusBtn}
-          />
-        </Card>
+          >
+            <Text style={[styles.focusBtnText, { color: accentGradient[0] }]}>Start studying</Text>
+          </TouchableOpacity>
+        </GradientCard>
       )}
 
       <Text style={[styles.sectionTitle, { color: colors.text }]}>Habits today</Text>
@@ -91,15 +129,37 @@ export function HomeScreen() {
         ))}
       </ScrollView>
 
-      <View style={[styles.streakBanner, { backgroundColor: `${colors.streak}20` }]}>
-        <Text style={styles.streakEmoji}>🔥</Text>
-        <View>
-          <Text style={[styles.streakCount, { color: colors.streak }]}>{streak} day streak</Text>
-          <Text style={[styles.streakSub, { color: colors.textSecondary }]}>Keep it going!</Text>
+      {streak > 0 ? (
+        <GradientCard
+          gradientColors={['#F97316', '#FBBF24']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.streakCard}
+        >
+          <View style={styles.streakRow}>
+            <Text style={styles.streakEmoji}>🔥</Text>
+            <View>
+              <Text style={styles.streakCount}>{streak} day streak</Text>
+              <Text style={styles.streakSub}>Keep it going!</Text>
+            </View>
+          </View>
+        </GradientCard>
+      ) : (
+        <View style={[styles.streakEmpty, { backgroundColor: `${colors.streak}20` }]}>
+          <Text style={styles.streakEmoji}>🔥</Text>
+          <View style={styles.streakEmptyText}>
+            <Text style={[styles.streakCount, { color: colors.text }]}>No streak yet</Text>
+            <Text style={[styles.streakSub, { color: colors.textSecondary }]}>Study today to start one</Text>
+          </View>
         </View>
-      </View>
+      )}
 
       <Text style={[styles.sectionTitle, { color: colors.text }]}>Upcoming deadlines</Text>
+      {upcoming.length === 0 && (
+        <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+          Nothing due. You're all caught up.
+        </Text>
+      )}
       {upcoming.map((d) => (
         <View key={d.id} style={[styles.deadlineRow, { borderBottomColor: colors.border }]}>
           <View style={[styles.priorityDot, {
@@ -129,21 +189,26 @@ export function HomeScreen() {
 
       <Text style={[styles.sectionTitle, { color: colors.text }]}>Quick actions</Text>
       <View style={styles.quickActions}>
-        {[
-          { icon: 'add-circle-outline' as const, label: 'Task', action: () => navigation.navigate('Study', { screen: 'AddTask' }) },
-          { icon: 'document-text-outline' as const, label: 'Note', action: () => navigation.navigate('Study', { screen: 'NoteEditor', params: {} }) },
-          { icon: 'timer-outline' as const, label: 'Focus', action: () => navigation.navigate('Study', { screen: 'Pomodoro' }) },
-          { icon: 'happy-outline' as const, label: 'Mood', action: () => navigation.navigate('LogMood') },
-        ].map((action) => (
-          <TouchableOpacity
-            key={action.label}
-            style={[styles.quickBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
-            onPress={action.action}
-          >
-            <Ionicons name={action.icon} size={24} color={colors.primary} />
-            <Text style={[styles.quickLabel, { color: colors.textSecondary }]}>{action.label}</Text>
-          </TouchableOpacity>
-        ))}
+        <QuickActionBtn
+          icon="add-circle-outline"
+          label="Task"
+          onPress={() => navigation.navigate('Study', { screen: 'AddTask', initial: false })}
+        />
+        <QuickActionBtn
+          icon="document-text-outline"
+          label="Note"
+          onPress={() => navigation.navigate('Study', { screen: 'NoteEditor', params: {}, initial: false })}
+        />
+        <QuickActionBtn
+          icon="timer-outline"
+          label="Focus"
+          onPress={() => navigation.navigate('Study', { screen: 'Pomodoro', initial: false })}
+        />
+        <QuickActionBtn
+          icon="happy-outline"
+          label="Mood"
+          onPress={() => navigation.navigate('LogMood')}
+        />
       </View>
 
       <Card style={styles.analyticsCard}>
@@ -164,24 +229,39 @@ const styles = StyleSheet.create({
   header: { marginBottom: 20 },
   greeting: { fontSize: 26, fontWeight: '700', ...SCREEN_TITLE },
   date: { fontSize: 14, marginTop: 4 },
-  focusCard: { marginBottom: 24, borderWidth: 1.5 },
-  focusLabel: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
-  focusTitle: { fontSize: 20, fontWeight: '700', marginTop: 6 },
-  focusCountdown: { fontSize: 14, marginTop: 4, marginBottom: 16 },
-  focusBtn: { alignSelf: 'flex-start' },
+
+  focusCard: { marginBottom: 24 },
+  focusLabel: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, color: '#FFFFFF', marginBottom: 6 },
+  focusTitle: { fontSize: 20, fontWeight: '700', color: '#FFFFFF', marginBottom: 4 },
+  focusCountdown: { fontSize: 14, color: '#FFFFFF', marginBottom: 16 },
+  focusBtn: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#FFFFFF',
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 10,
+  },
+  focusBtnText: { fontWeight: '700', fontSize: 14 },
+
   sectionTitle: { fontSize: 18, fontWeight: '700', marginBottom: 12, marginTop: 8, ...SECTION_HEADING },
   habitScroll: { marginBottom: 20, marginHorizontal: -4 },
-  streakBanner: {
+
+  streakCard: { marginBottom: 24 },
+  streakRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  streakEmpty: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 16,
-    borderRadius: 14,
-    marginBottom: 24,
     gap: 12,
+    padding: 16,
+    borderRadius: 16,
+    marginBottom: 24,
   },
+  streakEmptyText: { flex: 1 },
   streakEmoji: { fontSize: 32 },
-  streakCount: { fontSize: 18, fontWeight: '700' },
-  streakSub: { fontSize: 13 },
+  streakCount: { fontSize: 18, fontWeight: '700', color: '#431407' },
+  streakSub: { fontSize: 13, color: '#431407' },
+
+  emptyText: { fontSize: 14, marginBottom: 24 },
   deadlineRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -192,9 +272,10 @@ const styles = StyleSheet.create({
   deadlineInfo: { flex: 1 },
   deadlineTitle: { fontSize: 15, fontWeight: '600' },
   deadlineTime: { fontSize: 13, marginTop: 2 },
+
   quickActions: { flexDirection: 'row', gap: 10, marginBottom: 24 },
+  quickBtnWrap: { flex: 1 },
   quickBtn: {
-    flex: 1,
     alignItems: 'center',
     paddingVertical: 14,
     borderRadius: 12,
@@ -202,6 +283,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   quickLabel: { fontSize: 11, fontWeight: '600' },
+
   analyticsCard: { marginTop: 4 },
   analyticsTitle: { fontSize: 15, fontWeight: '600', marginBottom: 4 },
   analyticsValue: { fontSize: 22, fontWeight: '800', marginBottom: 12 },

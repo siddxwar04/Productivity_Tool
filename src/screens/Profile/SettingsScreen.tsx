@@ -11,7 +11,8 @@ import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { Card } from '../../components/ui/Card';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useUserProfileStore } from '../../stores/userProfileStore';
-import { AppearanceMode, Subject } from '../../types';
+import { AccentPreset, AppearanceMode, Subject } from '../../types';
+import { accentPresets } from '../../theme/colors';
 import { SUBJECT_COLORS } from '../../constants/milestones';
 import { generateId } from '../../utils/helpers';
 import { exportAllData, clearAllData } from '../../services/exportData';
@@ -52,7 +53,7 @@ function ActionRow({ icon, label, onPress, destructive, colors }: ActionRowProps
 }
 
 export function SettingsScreen({ navigation }: Props) {
-  const { colors, appearance, setAppearance } = useTheme();
+  const { colors, appearance, setAppearance, accentPreset, setAccentPreset } = useTheme();
   const pomodoro = useSettingsStore((s) => s.pomodoro);
   const focusModeApps = useSettingsStore((s) => s.focusModeApps);
   const setPomodoro = useSettingsStore((s) => s.setPomodoro);
@@ -231,6 +232,37 @@ export function SettingsScreen({ navigation }: Props) {
             </TouchableOpacity>
           ))}
         </View>
+
+        <Text style={[styles.label, { color: colors.textSecondary, marginTop: 20, marginBottom: 12 }]}>Accent theme</Text>
+        <View style={styles.presetRow}>
+          {(Object.entries(accentPresets) as [AccentPreset, typeof accentPresets[AccentPreset]][]).map(([key, preset]) => {
+            const isActive = accentPreset === key;
+            return (
+              <TouchableOpacity
+                key={key}
+                onPress={() => setAccentPreset(key)}
+                style={styles.presetItem}
+                activeOpacity={0.75}
+                accessibilityRole="radio"
+                aria-checked={isActive}
+                accessibilityLabel={`${preset.name} accent theme`}
+              >
+                <View
+                  style={[
+                    styles.presetDot,
+                    { backgroundColor: preset.primary },
+                    isActive && styles.presetDotActive,
+                  ]}
+                >
+                  {isActive && <Ionicons name="checkmark" size={14} color="#FFF" />}
+                </View>
+                <Text style={[styles.presetName, { color: isActive ? colors.primary : colors.textSecondary }]}>
+                  {preset.name}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       </Card>
 
       <Card style={styles.section}>
@@ -318,4 +350,9 @@ const styles = StyleSheet.create({
   versionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, marginBottom: 4 },
   versionLabel: { fontSize: 15 },
   versionValue: { fontSize: 15, fontWeight: '600' },
+  presetRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  presetItem: { alignItems: 'center', gap: 6 },
+  presetDot: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  presetDotActive: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.25, shadowRadius: 6, elevation: 4, transform: [{ scale: 1.15 }] },
+  presetName: { fontSize: 11, fontWeight: '600' },
 });

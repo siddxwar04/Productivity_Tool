@@ -8,7 +8,7 @@ interface Props {
   style?: object;
   onLoadStart?: () => void;
   onLoadEnd?: () => void;
-  webRef?: React.RefObject<never>;
+  webRef?: React.RefObject<PdfViewerRef | null>;
 }
 
 export function PdfViewer({ uri, style, onLoadEnd }: Props) {

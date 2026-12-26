@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { Appearance, ColorSchemeName } from 'react-native';
-import { AppearanceMode } from '../types';
-import { darkColors, lightColors, ThemeColors } from './colors';
+import { AccentPreset, AppearanceMode } from '../types';
+import { accentPresets, darkColors, lightColors, ThemeColors } from './colors';
 import { useSettingsStore } from '../stores/settingsStore';
 
 interface ThemeContextValue {
@@ -9,6 +9,9 @@ interface ThemeContextValue {
   isDark: boolean;
   appearance: AppearanceMode;
   setAppearance: (mode: AppearanceMode) => void;
+  accentPreset: AccentPreset;
+  setAccentPreset: (preset: AccentPreset) => void;
+  accentGradient: readonly [string, string];
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -21,6 +24,8 @@ function resolveIsDark(mode: AppearanceMode, systemScheme: ColorSchemeName): boo
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const appearance = useSettingsStore((s) => s.appearance);
   const setAppearance = useSettingsStore((s) => s.setAppearance);
+  const accentPreset = useSettingsStore((s) => s.accentPreset);
+  const setAccentPreset = useSettingsStore((s) => s.setAccentPreset);
   const [systemScheme, setSystemScheme] = useState<ColorSchemeName>(
     Appearance.getColorScheme() ?? 'light',
   );
@@ -33,12 +38,31 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const isDark = resolveIsDark(appearance, systemScheme);
-  const colors = isDark ? darkColors : lightColors;
 
-  const value = useMemo(
-    () => ({ colors, isDark, appearance, setAppearance }),
-    [colors, isDark, appearance, setAppearance],
-  );
+  const value = useMemo(() => {
+    const baseColors = isDark ? darkColors : lightColors;
+    // Persisted settings may hold a preset this version doesn't know.
+    const preset = accentPresets[accentPreset] ?? accentPresets.cosmic;
+    const primary = isDark ? preset.primaryDark : preset.primary;
+    const shadowOpacity = isDark ? 0.3 : 0.15;
+    const colors: ThemeColors = {
+      ...baseColors,
+      primary,
+      primaryLight: preset.primaryLight,
+      accent: preset.accent,
+      xp: primary,
+      cardShadow: `rgba(${preset.shadowRgb}, ${shadowOpacity})`,
+    };
+    return {
+      colors,
+      isDark,
+      appearance,
+      setAppearance,
+      accentPreset,
+      setAccentPreset,
+      accentGradient: preset.gradient,
+    };
+  }, [isDark, appearance, accentPreset, setAppearance, setAccentPreset]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
