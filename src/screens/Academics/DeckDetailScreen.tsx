@@ -59,9 +59,9 @@ export function DeckDetailScreen({ navigation, route }: Props) {
         deckId,
         maxCards: 5,
       });
-      Alert.alert('Cards added', `${count} sample cards imported. Connect an AI provider for PDF generation.`);
+      Alert.alert('Cards added', `${count} sample cards added to this deck.`);
     } catch {
-      Alert.alert('Import failed', 'Could not generate cards right now.');
+      Alert.alert('Could not add cards', 'Please try again.');
     } finally {
       setGenerating(false);
     }
@@ -103,7 +103,7 @@ export function DeckDetailScreen({ navigation, route }: Props) {
       )}
 
       <Button
-        title={generating ? 'Generating…' : 'Import from PDF (AI-ready)'}
+        title={generating ? 'Adding…' : 'Add sample cards'}
         onPress={handleAiImport}
         variant="secondary"
         loading={generating}

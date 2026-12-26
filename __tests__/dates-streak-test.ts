@@ -1,4 +1,5 @@
 import { dateKey, shiftDateKey } from '../src/utils/dates';
+import { summarizeWeek } from '../src/utils/weekSummary';
 import { computeStreak } from '../src/utils/streak';
 
 describe('dateKey', () => {
@@ -37,5 +38,20 @@ describe('computeStreak', () => {
   it('ignores days with no minutes', () => {
     const history = { '2026-03-03': 25, '2026-03-04': 0, '2026-03-05': 25 };
     expect(computeStreak(history, '2026-03-05').current).toBe(1);
+  });
+});
+
+describe('summarizeWeek', () => {
+  it('compares the last 7 days with the 7 before', () => {
+    const history = { '2026-03-05': 50, '2026-03-03': 75, '2026-02-27': 25, '2026-02-26': 60, '2026-02-19': 999 };
+    expect(summarizeWeek(history, '2026-03-05')).toEqual({
+      minutes: 150, previousMinutes: 60, daysStudied: 3, bestDay: '2026-03-03',
+    });
+  });
+
+  it('handles an empty history', () => {
+    expect(summarizeWeek({}, '2026-03-05')).toEqual({
+      minutes: 0, previousMinutes: 0, daysStudied: 0, bestDay: '',
+    });
   });
 });

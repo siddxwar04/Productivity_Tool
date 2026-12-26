@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { useIsFocused } from '@react-navigation/native';
@@ -10,6 +10,7 @@ import { Button } from '../../components/ui/Button';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { Text } from '../../components/ui/Text';
 import { useCountdown } from '../../hooks/useCountdown';
+import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
 import { useStreak } from '../../hooks/useStreak';
 import { StudyStackParamList } from '../../navigation/types';
 import {
@@ -41,6 +42,10 @@ const PHASES: { phase: PomodoroPhase; label: string }[] = [
   { phase: 'longBreak', label: 'Long break' },
 ];
 
+const STEP_MINUTES = 5;
+const MIN_MINUTES = 5;
+const MAX_MINUTES = 120;
+
 function formatTime(at: number): string {
   return new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }
@@ -48,6 +53,7 @@ function formatTime(at: number): string {
 export function PomodoroScreen({ navigation }: Props) {
   const { colors } = useTheme();
   const settings = useSettingsStore((s) => s.pomodoro);
+  const setSettings = useSettingsStore((s) => s.setPomodoro);
   const appsToAvoid = useSettingsStore((s) => s.focusModeApps);
   const todayMinutes = useAnalyticsStore((s) => s.todayStudyMinutes);
   const { current: streak } = useStreak();
@@ -77,7 +83,8 @@ export function PomodoroScreen({ navigation }: Props) {
   const unlockSession = useFocusLockStore((s) => s.unlockSession);
   const requestExit = useFocusLockStore((s) => s.requestExit);
   const showExitModal = useFocusLockStore((s) => s.showExitModal);
-  const locked = useIsFocused() && isWork && running;
+  const isFocused = useIsFocused();
+  const locked = isFocused && isWork && running;
   const afterExit = useRef<(() => void) | null>(null);
 
   const endSession = useCallback(() => {
@@ -129,6 +136,13 @@ export function PomodoroScreen({ navigation }: Props) {
     }
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     start();
+  };
+
+  useKeyboardShortcuts({ ' ': handleMain, Escape: handleBack }, isFocused && !showExitModal);
+
+  const changeLength = (by: number) => {
+    const workMinutes = Math.min(MAX_MINUTES, Math.max(MIN_MINUTES, settings.workMinutes + by));
+    setSettings({ ...settings, workMinutes });
   };
 
   const endLabel = running
@@ -192,6 +206,29 @@ export function PomodoroScreen({ navigation }: Props) {
           </View>
         </View>
 
+        {idle && isWork && (
+          <View style={styles.stepper}>
+            {[-STEP_MINUTES, STEP_MINUTES].map((by) => {
+              const atLimit = settings.workMinutes === (by < 0 ? MIN_MINUTES : MAX_MINUTES);
+              return (
+                <TouchableOpacity
+                  key={by}
+                  accessibilityRole="button"
+                  accessibilityLabel={by < 0 ? '5 minutes shorter' : '5 minutes longer'}
+                  disabled={atLimit}
+                  onPress={() => changeLength(by)}
+                  style={[styles.step, { borderColor: colors.border, opacity: atLimit ? 0.4 : 1 }]}
+                >
+                  <Text style={[styles.stepText, { color: colors.text }]}>
+                    {by < 0 ? '−' : '+'}
+                    {STEP_MINUTES} min
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
+
         <Button
           title={running ? 'Pause' : idle ? (isWork ? 'Start focus' : 'Start break') : 'Resume'}
           onPress={handleMain}
@@ -206,6 +243,12 @@ export function PomodoroScreen({ navigation }: Props) {
               {isWork ? 'End session' : 'Skip break'}
             </Text>
           </TouchableOpacity>
+        )}
+
+        {Platform.OS === 'web' && (
+          <Text style={[styles.keys, { color: colors.textSecondary }]}>
+            Space to {running ? 'pause' : idle ? 'start' : 'resume'}, Esc to leave
+          </Text>
         )}
 
         {!running && (
@@ -267,6 +310,10 @@ const styles = StyleSheet.create({
   dialText: { position: 'absolute', alignItems: 'center' },
   clock: { fontSize: 60, fontWeight: '700', fontVariant: ['tabular-nums'] },
   ends: { fontSize: 14, marginTop: 4 },
+  stepper: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginBottom: 20 },
+  step: { minHeight: 44, paddingHorizontal: 20, borderRadius: 22, borderWidth: 1, justifyContent: 'center' },
+  stepText: { fontSize: 14, fontWeight: '600' },
+  keys: { fontSize: 13, textAlign: 'center', marginTop: 12 },
   secondary: { minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   secondaryText: { fontSize: 15, fontWeight: '600' },
   cycle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginVertical: 24 },

@@ -16,7 +16,7 @@ export function generateSmartSchedule(): ScheduleSuggestion[] {
       title: `Study: ${d.title}`,
       startHour: hour,
       durationMinutes: 60,
-      reason: `Due ${new Date(d.dueAt).toLocaleDateString()} — high priority`,
+      reason: `Due ${new Date(d.dueAt).toLocaleDateString()} — ${d.priority} priority`,
     });
     hour += 2;
   }

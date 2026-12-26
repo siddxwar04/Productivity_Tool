@@ -7,6 +7,7 @@ import { useTheme } from '../../theme/ThemeContext';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { Card } from '../../components/ui/Card';
+import { WeekSummaryCard } from '../../components/ui/WeekSummaryCard';
 import { useAnalyticsStore } from '../../stores/analyticsStore';
 import { useUserProfileStore } from '../../stores/userProfileStore';
 import { formatStudyTime } from '../../utils/helpers';
@@ -71,9 +72,11 @@ export function AnalyticsScreen({ navigation }: Props) {
         ))}
       </View>
 
+      <WeekSummaryCard />
+
       <Card>
         <View style={styles.chartHeader}>
-          <Text style={[styles.chartTitle, { color: colors.text }]}>Last 7 days</Text>
+          <Text style={[styles.chartTitle, { color: colors.text }]}>Day by day</Text>
           <View style={[styles.goalChip, { backgroundColor: `${colors.primary}1A` }]}>
             <Ionicons name="flag-outline" size={12} color={colors.primary} />
             <Text style={[styles.goalChipText, { color: colors.primary }]}>Goal: {goalHours}h/day</Text>

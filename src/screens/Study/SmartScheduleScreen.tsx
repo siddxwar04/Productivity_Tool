@@ -44,9 +44,9 @@ export function SmartScheduleScreen({ navigation }: Props) {
       <ScreenHeader title="Smart schedule" onBack={() => navigation.goBack()} />
 
       <View style={[styles.aiChip, { backgroundColor: `${colors.primary}15` }]}>
-        <Ionicons name="sparkles" size={14} color={colors.primary} />
+        <Ionicons name="list-outline" size={14} color={colors.primary} />
         <Text style={[styles.aiText, { color: colors.primary }]}>
-          AI-optimised for your deadlines & study goal
+          Next deadlines first, then review time
         </Text>
       </View>
 
