@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
-import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk/700Bold';
+import * as SplashScreen from 'expo-splash-screen';
+import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque/700Bold';
 import { DMSans_400Regular } from '@expo-google-fonts/dm-sans/400Regular';
 import { DMSans_500Medium } from '@expo-google-fonts/dm-sans/500Medium';
 import { DMSans_600SemiBold } from '@expo-google-fonts/dm-sans/600SemiBold';
@@ -11,6 +12,10 @@ import { ThemeProvider } from './src/theme/ThemeContext';
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { FocusLockProvider } from './src/components/FocusLockProvider';
+import { useProfileLoadStore } from './src/stores/profileLoadStore';
+import { useUserProfileStore } from './src/stores/userProfileStore';
+
+void SplashScreen.preventAutoHideAsync();
 
 function AppContent() {
   return (
@@ -22,17 +27,23 @@ function AppContent() {
 
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({
-    SpaceGrotesk_700Bold,
+    BricolageGrotesque_700Bold,
     DMSans_400Regular,
     DMSans_500Medium,
     DMSans_600SemiBold,
     DMSans_700Bold,
   });
 
+  const profileSettled = useUserProfileStore((s) => s.hydrated);
+  const profileFailed = useProfileLoadStore((s) => s.failed);
   // If the fonts can't load, open with system fonts instead of a blank screen.
-  if (!fontsLoaded && !fontError) {
-    return null;
-  }
+  const fontsSettled = fontsLoaded || fontError !== null;
+
+  useEffect(() => {
+    if (fontsSettled && (profileSettled || profileFailed)) SplashScreen.hide();
+  }, [fontsSettled, profileSettled, profileFailed]);
+
+  if (!fontsSettled) return null;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

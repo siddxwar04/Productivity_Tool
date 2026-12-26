@@ -3,8 +3,8 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { Exam, getDaysLeft } from '../types/exam';
+import { isNotificationSupported } from '../services/notifications/support';
 import { scheduleLocalNotification } from '../services/notificationService';
-import { useUserProfileStore } from './userProfileStore';
 
 function generateExamId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
@@ -16,12 +16,6 @@ function sortExamsByDate(exams: Exam[]): Exam[] {
   );
 }
 
-function getFirstName(): string {
-  const displayName = useUserProfileStore.getState().displayName.trim();
-  if (!displayName) return 'there';
-  return displayName.split(/\s+/)[0] ?? 'there';
-}
-
 function triggerAt9Am(examDate: string, daysBefore: number): Date {
   const date = new Date(examDate);
   date.setHours(9, 0, 0, 0);
@@ -29,43 +23,10 @@ function triggerAt9Am(examDate: string, daysBefore: number): Date {
   return date;
 }
 
-function notificationContent(
-  exam: Exam,
-  daysBefore: number,
-  name: string,
-): { title: string; body: string } {
-  switch (daysBefore) {
-    case 30:
-      return {
-        title: '📚 Exam reminder',
-        body: `📚 ${exam.title} in 30 days — perfect time to start building your notes, ${name}!`,
-      };
-    case 15:
-      return {
-        title: 'Stay on track',
-        body: `Hey ${name}! ${exam.title} is 15 days away. Steady progress today goes a long way 💪`,
-      };
-    case 7:
-      return {
-        title: 'One week away',
-        body: `${exam.title} in one week, ${name}. Your focus this week will make the difference 🧠`,
-      };
-    case 3:
-      return {
-        title: 'Almost there',
-        body: `3 days to ${exam.title} — rest well, eat well, and review smart. You're ready ✨`,
-      };
-    case 1:
-      return {
-        title: 'Tomorrow\'s the day',
-        body: `Tomorrow is ${exam.title}, ${name}. Trust your preparation — you've got this 🎯`,
-      };
-    default:
-      return {
-        title: '🌟 Exam day',
-        body: `Today is ${exam.title} day! Take a breath, you've prepared for this moment 🌟`,
-      };
-  }
+function notificationContent(exam: Exam, daysBefore: number): { title: string; body: string } {
+  if (daysBefore === 0) return { title: exam.title, body: 'Your exam is today.' };
+  if (daysBefore === 1) return { title: exam.title, body: 'Your exam is tomorrow.' };
+  return { title: exam.title, body: `Your exam is in ${daysBefore} days.` };
 }
 
 const EXAM_NOTIFICATION_OFFSETS = [30, 15, 7, 3, 1, 0] as const;
@@ -130,9 +91,8 @@ export const useExamStore = create<ExamState>()(
 
       scheduleNotificationsForExam: async (exam) => {
         await get().cancelNotificationsForExam(exam.id);
-        if (!exam.notificationsEnabled) return;
+        if (!exam.notificationsEnabled || !isNotificationSupported()) return;
 
-        const name = getFirstName();
         const daysLeft = getDaysLeft(exam.date);
         const now = new Date();
         const scheduledIds: string[] = [];
@@ -143,7 +103,7 @@ export const useExamStore = create<ExamState>()(
           const triggerDate = triggerAt9Am(exam.date, daysBefore);
           if (triggerDate <= now) continue;
 
-          const { title, body } = notificationContent(exam, daysBefore, name);
+          const { title, body } = notificationContent(exam, daysBefore);
           try {
             const notificationId = await scheduleLocalNotification({
               title,

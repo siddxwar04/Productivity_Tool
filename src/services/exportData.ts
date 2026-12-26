@@ -59,6 +59,7 @@ export async function exportAllData(): Promise<void> {
 export async function clearAllData(): Promise<void> {
   useFocusSessionStore.setState({
     timer: idleTimer('work'),
+    label: '',
     completedToday: 0,
     completedDate: '',
   });

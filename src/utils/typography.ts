@@ -1,7 +1,7 @@
 import { TextStyle } from 'react-native';
 
 export const FONTS = {
-  headingBold: 'SpaceGrotesk_700Bold',
+  headingBold: 'BricolageGrotesque_700Bold',
   bodyRegular: 'DMSans_400Regular',
   labelMedium: 'DMSans_500Medium',
   bodySemiBold: 'DMSans_600SemiBold',

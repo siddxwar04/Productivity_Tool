@@ -16,7 +16,6 @@ export type RewardEvent =
   | 'flashcard_100'
   | 'join_group'
   | 'gpa_goal_set'
-  | 'night_study'
   | 'early_study';
 
 const EVENT_MILESTONE: Record<RewardEvent, string> = {
@@ -26,7 +25,6 @@ const EVENT_MILESTONE: Record<RewardEvent, string> = {
   flashcard_100: 'flashcard_pro',
   join_group: 'social_butterfly',
   gpa_goal_set: 'gpa_goal',
-  night_study: 'night_owl',
   early_study: 'early_bird',
 };
 
@@ -43,7 +41,7 @@ export function unlockMilestone(id: string): void {
 
   rewards.unlockMilestone(id);
   if (useNotificationSettingsStore.getState().milestoneUnlocked) {
-    void notifyNow('Milestone unlocked!', `${milestone.icon} ${milestone.title}`);
+    void notifyNow('Milestone reached', milestone.title);
   }
   grantXp(milestone.xpReward);
 }
@@ -65,12 +63,11 @@ export function recordStudyActivity(minutes: number, endedAt = Date.now()): void
   if (totalStudyHours >= 50) triggerReward('study_50_hours');
 
   const hour = new Date(endedAt).getHours();
-  if (hour >= 22) triggerReward('night_study');
   if (hour < 7) triggerReward('early_study');
 }
 
-export function onPomodoroComplete(workMinutes: number, endedAt = Date.now()): void {
-  useAnalyticsStore.getState().recordPomodoro(workMinutes);
+export function onPomodoroComplete(workMinutes: number, endedAt = Date.now(), label = ''): void {
+  useAnalyticsStore.getState().recordPomodoro({ endedAt, minutes: workMinutes, label });
   recordStudyActivity(workMinutes, endedAt);
   unlockMilestone('first_pomodoro');
   grantXp(POMODORO_XP);

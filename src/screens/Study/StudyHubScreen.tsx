@@ -1,41 +1,100 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
-import { Text } from '../../components/ui/Text';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useTheme } from '../../theme/ThemeContext';
+import { ListRow } from '../../components/ui/ListRow';
+import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
-import { HubGrid } from '../../components/ui/HubGrid';
+import { Section } from '../../components/ui/Section';
 import { StudyStackParamList } from '../../navigation/types';
-import { SCREEN_TITLE } from '../../utils/typography';
+import { isCardDue } from '../../services/flashcards/spacedRepetition';
+import { useDeadlinesStore } from '../../stores/deadlinesStore';
+import { useFlashcardsStore } from '../../stores/flashcardsStore';
+import { useNotesStore } from '../../stores/notesStore';
+import { usePlannerStore } from '../../stores/plannerStore';
+import { useResourcesStore } from '../../stores/resourcesStore';
 
 type Props = NativeStackScreenProps<StudyStackParamList, 'StudyHub'>;
 
+/** Empty tools say what they are for; used ones say what is in them. */
 export function StudyHubScreen({ navigation }: Props) {
-  const { colors } = useTheme();
-
-  const items = [
-    { id: 'pomodoro', title: 'Focus', subtitle: 'Timer & sessions', icon: 'timer-outline' as const, color: '#6366F1', onPress: () => navigation.navigate('Pomodoro') },
-    { id: 'planner', title: 'Planner', subtitle: 'Weekly timetable', icon: 'calendar-outline' as const, color: '#3B82F6', onPress: () => navigation.navigate('Planner') },
-    { id: 'deadlines', title: 'Deadlines', subtitle: 'Assignments & due dates', icon: 'alarm-outline' as const, color: '#EF4444', onPress: () => navigation.navigate('Deadlines') },
-    { id: 'notes', title: 'Notes', subtitle: 'Study notes library', icon: 'document-text-outline' as const, color: '#14B8A6', onPress: () => navigation.navigate('Notes') },
-    { id: 'flashcards', title: 'Flashcards', subtitle: 'Spaced repetition', icon: 'layers-outline' as const, color: '#EC4899', onPress: () => navigation.navigate('Flashcards') },
-    { id: 'grades', title: 'Grades', subtitle: 'GPA tracking', icon: 'school-outline' as const, color: '#F59E0B', onPress: () => navigation.navigate('Grades') },
-    { id: 'resources', title: 'Resources', subtitle: 'PDFs, links & files', icon: 'folder-outline' as const, color: '#10B981', onPress: () => navigation.navigate('Resources') },
-    { id: 'schedule', title: 'Smart schedule', subtitle: 'Planned by due date', icon: 'list-outline' as const, color: '#8B5CF6', onPress: () => navigation.navigate('SmartSchedule') },
-    { id: 'buddy', title: 'Study buddy', subtitle: 'Adaptive quizzes', icon: 'bulb-outline' as const, color: '#F97316', onPress: () => navigation.navigate('StudyBuddy') },
-    { id: 'articles', title: 'Articles', subtitle: 'Latest study reads', icon: 'newspaper-outline' as const, color: '#0EA5E9', onPress: () => navigation.navigate('Articles') },
-  ];
+  const openDeadlines = useDeadlinesStore((s) => s.deadlines.filter((d) => !d.completed).length);
+  const blocks = usePlannerStore((s) => s.blocks.length);
+  const notes = useNotesStore((s) => s.notes.length);
+  const cards = useFlashcardsStore((s) => s.cards.length);
+  const dueCards = useFlashcardsStore((s) => s.cards.filter((c) => isCardDue(c)).length);
+  const resources = useResourcesStore((s) => s.resources.length);
 
   return (
     <ScreenWrapper>
-      <Text style={[styles.title, { color: colors.text }]}>Study</Text>
-      <Text style={[styles.sub, { color: colors.textSecondary }]}>Time management & academics</Text>
-      <HubGrid items={items} />
+      <ScreenHeader title="Study" />
+      <ListRow
+        icon="timer-outline"
+        title="Focus session"
+        subtitle="One thing, one timer"
+        onPress={() => navigation.navigate('Pomodoro')}
+      />
+
+      <Section title="Plan">
+        <ListRow
+          icon="calendar-outline"
+          title="Deadlines"
+          subtitle={openDeadlines > 0 ? `${openDeadlines} to do` : 'What you have to hand in, and when'}
+          onPress={() => navigation.navigate('Deadlines')}
+        />
+        <ListRow
+          icon="grid-outline"
+          title="Planner"
+          subtitle={blocks > 0 ? `${blocks} study ${blocks === 1 ? 'block' : 'blocks'} this week` : 'Your week, hour by hour'}
+          onPress={() => navigation.navigate('Planner')}
+        />
+        <ListRow
+          icon="list-outline"
+          title="Suggested plan"
+          subtitle="Today's study blocks from your deadlines"
+          onPress={() => navigation.navigate('SmartSchedule')}
+        />
+      </Section>
+
+      <Section title="Learn">
+        <ListRow
+          icon="albums-outline"
+          title="Flashcards"
+          subtitle={cards > 0 ? `${dueCards} of ${cards} due for review` : 'Cards that come back just before you forget'}
+          onPress={() => navigation.navigate('Flashcards')}
+        />
+        <ListRow
+          icon="help-circle-outline"
+          title="Quiz"
+          subtitle="Quick questions across common subjects"
+          onPress={() => navigation.navigate('StudyBuddy')}
+        />
+        <ListRow
+          icon="document-text-outline"
+          title="Notes"
+          subtitle={notes > 0 ? `${notes} ${notes === 1 ? 'note' : 'notes'}` : 'Write things down as you study'}
+          onPress={() => navigation.navigate('Notes')}
+        />
+        <ListRow
+          icon="folder-outline"
+          title="Resources"
+          subtitle={resources > 0 ? `${resources} saved` : 'PDFs, images and links in one place'}
+          onPress={() => navigation.navigate('Resources')}
+        />
+        <ListRow
+          icon="newspaper-outline"
+          title="Articles"
+          subtitle="Reading on study skills"
+          onPress={() => navigation.navigate('Articles')}
+        />
+      </Section>
+
+      <Section title="Results">
+        <ListRow
+          icon="school-outline"
+          title="Grades"
+          subtitle="Marks and CGPA against your target"
+          onPress={() => navigation.navigate('Grades')}
+        />
+      </Section>
     </ScreenWrapper>
   );
 }
-
-const styles = StyleSheet.create({
-  title: { fontSize: 28, fontWeight: '800', marginBottom: 4, ...SCREEN_TITLE },
-  sub: { fontSize: 15, marginBottom: 24 },
-});

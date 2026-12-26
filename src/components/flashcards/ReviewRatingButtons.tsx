@@ -1,58 +1,61 @@
-import React, { useRef } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import React from 'react';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from '../ui/Text';
+import { useTheme } from '../../theme/ThemeContext';
+import { RADIUS, SPACE, TYPE } from '../../theme/tokens';
+import { applySpacedRepetition } from '../../services/flashcards/spacedRepetition';
+import { Flashcard } from '../../types';
 import { ReviewRating } from '../../types/flashcard';
 
 interface ReviewRatingButtonsProps {
+  card: Flashcard;
   onRate: (rating: ReviewRating) => void;
 }
 
-const BUTTONS: { rating: ReviewRating; label: string; sub: string; color: string }[] = [
-  { rating: 'hard', label: 'Hard', sub: '+5 XP', color: '#F87171' },
-  { rating: 'good', label: 'Good', sub: '+10 XP', color: '#818CF8' },
-  { rating: 'easy', label: 'Easy', sub: '+15 XP', color: '#34D399' },
+const RATINGS: { rating: ReviewRating; label: string }[] = [
+  { rating: 'hard', label: 'Forgot it' },
+  { rating: 'good', label: 'Knew it' },
+  { rating: 'easy', label: 'Too easy' },
 ];
 
-export function ReviewRatingButtons({ onRate }: ReviewRatingButtonsProps) {
+/** Each button says when the card comes back if you choose it. */
+export function ReviewRatingButtons({ card, onRate }: ReviewRatingButtonsProps) {
+  const { colors } = useTheme();
   return (
     <View style={styles.row}>
-      {BUTTONS.map((btn) => (
-        <RatingButton key={btn.rating} {...btn} onPress={() => onRate(btn.rating)} />
-      ))}
+      {RATINGS.map(({ rating, label }) => {
+        const days = applySpacedRepetition(card, rating).interval ?? 1;
+        return (
+          <TouchableOpacity
+            key={rating}
+            accessibilityRole="button"
+            onPress={() => onRate(rating)}
+            activeOpacity={0.7}
+            style={[styles.button, { borderColor: colors.primary }]}
+          >
+            <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
+            <Text style={[styles.next, { color: colors.textSecondary }]}>
+              {days === 1 ? 'Back tomorrow' : `Back in ${days} days`}
+            </Text>
+          </TouchableOpacity>
+        );
+      })}
     </View>
   );
 }
 
-function RatingButton({
-  label,
-  sub,
-  color,
-  onPress,
-}: {
-  label: string;
-  sub: string;
-  color: string;
-  onPress: () => void;
-}) {
-  const scale = useRef(new Animated.Value(1)).current;
-
-  const pressIn = () => Animated.spring(scale, { toValue: 0.94, useNativeDriver: true }).start();
-  const pressOut = () => Animated.spring(scale, { toValue: 1, useNativeDriver: true }).start();
-
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} onPressIn={pressIn} onPressOut={pressOut} style={styles.btnWrap}>
-      <Animated.View style={[styles.btn, { backgroundColor: color, transform: [{ scale }] }]}>
-        <Text style={styles.btnLabel}>{label}</Text>
-        <Text style={styles.btnSub}>{sub}</Text>
-      </Animated.View>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 10 },
-  btnWrap: { flex: 1 },
-  btn: { borderRadius: 14, paddingVertical: 16, alignItems: 'center' },
-  btnLabel: { color: '#FFF', fontSize: 16, fontWeight: '700' },
-  btnSub: { color: 'rgba(255,255,255,0.85)', fontSize: 11, marginTop: 4, fontWeight: '600' },
+  row: { flexDirection: 'row', gap: SPACE.sm },
+  button: {
+    flex: 1,
+    minHeight: 64,
+    paddingHorizontal: SPACE.xs,
+    paddingVertical: SPACE.sm,
+    borderWidth: 1.5,
+    borderRadius: RADIUS.control,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  label: { fontSize: TYPE.body, fontWeight: '600', textAlign: 'center' },
+  next: { fontSize: TYPE.caption, marginTop: 2, textAlign: 'center' },
 });

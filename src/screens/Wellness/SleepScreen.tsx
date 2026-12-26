@@ -1,190 +1,111 @@
-import React, { useRef, useState } from 'react';
-import { View, TouchableOpacity, StyleSheet, Animated } from 'react-native';
-import { Text } from '../../components/ui/Text';
-import Slider from '@react-native-community/slider';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import React, { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTheme } from '../../theme/ThemeContext';
-import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
+import { SPACE, TYPE } from '../../theme/tokens';
+import { Button } from '../../components/ui/Button';
+import { Choices } from '../../components/ui/Choices';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { IconButton } from '../../components/ui/IconButton';
+import { ListRow } from '../../components/ui/ListRow';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
-import { Card } from '../../components/ui/Card';
+import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
+import { Section } from '../../components/ui/Section';
+import { Text } from '../../components/ui/Text';
 import { useSleepStore } from '../../stores/sleepStore';
-import { WellnessStackParamList } from '../../navigation/types';
-import { SECTION_HEADING } from '../../utils/typography';
+import { ProgressStackParamList } from '../../navigation/types';
+import { SleepEntry } from '../../types';
+import { todayKey } from '../../utils/helpers';
+import { formatMoodRelativeDate, MOOD_LABELS } from '../../utils/moodHelpers';
+import { HEADING } from '../../utils/typography';
 
-type Props = NativeStackScreenProps<WellnessStackParamList, 'Sleep'>;
+type Props = NativeStackScreenProps<ProgressStackParamList, 'Sleep'>;
+type Quality = SleepEntry['quality'];
 
-const QUALITY_CONFIG: Record<number, { emoji: string; label: string; color: string }> = {
-  1: { emoji: '😴', label: 'Very poor', color: '#EF4444' },
-  2: { emoji: '😪', label: 'Poor', color: '#F97316' },
-  3: { emoji: '😐', label: 'Okay', color: '#F59E0B' },
-  4: { emoji: '😊', label: 'Good', color: '#10B981' },
-  5: { emoji: '🌟', label: 'Excellent', color: '#6366F1' },
-};
+const MIN_HOURS = 3;
+const MAX_HOURS = 12;
+const STEP = 0.5;
+const RECENT = 7;
+
+/** Quality runs 1 to 5 in the same words as mood. */
+const QUALITY_OPTIONS = ([1, 2, 3, 4, 5] as const).map((value) => ({ value, label: MOOD_LABELS[value] }));
 
 export function SleepScreen({ navigation }: Props) {
   const { colors } = useTheme();
+  const entries = useSleepStore((s) => s.entries);
   const logSleep = useSleepStore((s) => s.logSleep);
-  const getTodaySleep = useSleepStore((s) => s.getTodaySleep);
   const getAverageHours = useSleepStore((s) => s.getAverageHours);
-  const [hours, setHours] = useState(getTodaySleep()?.hours ?? 7);
-  const [quality, setQuality] = useState<1 | 2 | 3 | 4 | 5>(getTodaySleep()?.quality ?? 3);
-  const [saved, setSaved] = useState(false);
-  const saveScale = useRef(new Animated.Value(1)).current;
-  const checkOpacity = useRef(new Animated.Value(0)).current;
 
-  const avg = getAverageHours();
-  const qualityCfg = QUALITY_CONFIG[quality];
-
-  const handleSave = () => {
-    Animated.sequence([
-      Animated.spring(saveScale, { toValue: 0.95, useNativeDriver: true, friction: 8 }),
-      Animated.spring(saveScale, { toValue: 1, useNativeDriver: true, friction: 6 }),
-    ]).start();
-    Animated.timing(checkOpacity, { toValue: 1, duration: 300, useNativeDriver: true }).start();
-    logSleep(hours, quality);
-    setSaved(true);
-    setTimeout(() => {
-      checkOpacity.setValue(0);
-      setSaved(false);
-    }, 2000);
-  };
+  const logged = entries.find((entry) => entry.date === todayKey());
+  const [hours, setHours] = useState(logged?.hours ?? 7);
+  const [quality, setQuality] = useState<Quality>(logged?.quality ?? 3);
+  const upToDate = logged?.hours === hours && logged.quality === quality;
+  const recent = entries.slice(0, RECENT);
 
   return (
     <ScreenWrapper>
-      <ScreenHeader title="Sleep log" onBack={() => navigation.goBack()} />
+      <ScreenHeader title="Sleep" subtitle="How did you sleep last night?" onBack={() => navigation.goBack()} />
 
-      <Card style={styles.logCard}>
-        <View style={styles.sectionHeader}>
-          <Ionicons name="moon-outline" size={18} color="#6366F1" />
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Hours slept</Text>
+      <View style={styles.hours}>
+        <View style={styles.amount} accessible accessibilityLiveRegion="polite" accessibilityLabel={`${hours} hours`}>
+          <Text style={[styles.number, { color: colors.text }]}>{hours}</Text>
+          <Text style={[styles.unit, { color: colors.textSecondary }]}>hours</Text>
         </View>
-        <View style={styles.hoursDisplay}>
-          <Text style={[styles.hoursValue, { color: colors.primary }]}>{hours.toFixed(1)}</Text>
-          <Text style={[styles.hoursUnit, { color: colors.textSecondary }]}>hours</Text>
-        </View>
-        <Slider
-          minimumValue={3}
-          maximumValue={12}
-          step={0.5}
-          value={hours}
-          onValueChange={setHours}
-          minimumTrackTintColor={colors.primary}
-          maximumTrackTintColor={colors.surfaceSecondary}
-          thumbTintColor={colors.primary}
+        <IconButton
+          icon="remove"
+          label="Half an hour less"
+          disabled={hours <= MIN_HOURS}
+          onPress={() => setHours((h) => Math.max(MIN_HOURS, h - STEP))}
         />
-        <View style={styles.sliderLabels}>
-          <Text style={[styles.sliderLabel, { color: colors.textMuted }]}>3h</Text>
-          <Text style={[styles.sliderLabel, { color: colors.textMuted }]}>12h</Text>
-        </View>
-      </Card>
+        <IconButton
+          icon="add"
+          label="Half an hour more"
+          disabled={hours >= MAX_HOURS}
+          onPress={() => setHours((h) => Math.min(MAX_HOURS, h + STEP))}
+        />
+      </View>
 
-      <Card style={styles.logCard}>
-        <View style={styles.sectionHeader}>
-          <Ionicons name="star-outline" size={18} color="#F59E0B" />
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Sleep quality</Text>
-        </View>
-        <View style={styles.qualityDisplay}>
-          <Text style={styles.qualityEmoji}>{qualityCfg.emoji}</Text>
-          <Text style={[styles.qualityLabel, { color: qualityCfg.color }]}>{qualityCfg.label}</Text>
-        </View>
-        <View style={styles.qualityBtns}>
-          {([1, 2, 3, 4, 5] as const).map((q) => (
-            <TouchableOpacity
-              accessibilityRole="button"
-              key={q}
-              onPress={() => setQuality(q)}
-              activeOpacity={0.8}
-              style={[
-                styles.qualityBtn,
-                {
-                  backgroundColor: quality === q ? `${QUALITY_CONFIG[q].color}20` : colors.surfaceSecondary,
-                  borderColor: quality === q ? QUALITY_CONFIG[q].color : 'transparent',
-                  borderWidth: quality === q ? 1.5 : 0,
-                },
-              ]}
-            >
-              <Text style={styles.qualityBtnEmoji}>{QUALITY_CONFIG[q].emoji}</Text>
-              <Text style={[styles.qualityBtnNum, { color: quality === q ? QUALITY_CONFIG[q].color : colors.textMuted }]}>
-                {q}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      </Card>
+      <Text style={[styles.label, { color: colors.text }]}>Quality</Text>
+      <Choices label="Quality" options={QUALITY_OPTIONS} value={quality} onChange={setQuality} />
 
-      <Animated.View style={{ transform: [{ scale: saveScale }] }}>
-        <TouchableOpacity
-          accessibilityRole="button"
-          onPress={handleSave}
-          activeOpacity={0.85}
-          style={[styles.saveBtn, { backgroundColor: saved ? colors.success : colors.primary }]}
-        >
-          <Animated.View style={{ opacity: checkOpacity, position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Ionicons name="checkmark-circle" size={20} color="#FFF" />
-            <Text style={styles.saveBtnText}>Logged!</Text>
-          </Animated.View>
-          {!saved && (
-            <View style={styles.saveBtnContent}>
-              <Ionicons name="moon" size={18} color="#FFF" />
-              <Text style={styles.saveBtnText}>Log sleep</Text>
-            </View>
-          )}
-        </TouchableOpacity>
-      </Animated.View>
+      <Button
+        title={upToDate ? 'Saved' : logged ? 'Update sleep' : 'Save sleep'}
+        disabled={upToDate}
+        onPress={() => logSleep(hours, quality)}
+        style={styles.save}
+      />
 
-      {avg > 0 && (
-        <Card style={styles.avgCard}>
-          <View style={styles.avgRow}>
-            <View style={[styles.avgIcon, { backgroundColor: `${colors.primary}15` }]}>
-              <Ionicons name="trending-up-outline" size={18} color={colors.primary} />
-            </View>
-            <View>
-              <Text style={[styles.avgLabel, { color: colors.textSecondary }]}>7-day average</Text>
-              <Text style={[styles.avgValue, { color: colors.text }]}>{avg.toFixed(1)} hours/night</Text>
-            </View>
-          </View>
-        </Card>
-      )}
+      <Section title="Recent nights">
+        {recent.length > 0 ? (
+          <>
+            <Text style={[styles.average, { color: colors.textSecondary }]}>
+              {recent.length === 1
+                ? 'Log a few more nights to see your average.'
+                : `${getAverageHours(RECENT)} hours on average over your last ${recent.length} logged nights`}
+            </Text>
+            {recent.map((entry) => (
+              <ListRow
+                key={entry.id}
+                title={`${entry.hours} hours`}
+                subtitle={MOOD_LABELS[entry.quality]}
+                value={formatMoodRelativeDate(entry.date)}
+              />
+            ))}
+          </>
+        ) : (
+          <EmptyState title="No nights logged yet" body="Save last night above. Your recent nights and average show up here." />
+        )}
+      </Section>
     </ScreenWrapper>
   );
 }
 
 const styles = StyleSheet.create({
-  logCard: { marginBottom: 12 },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16 },
-  sectionTitle: { fontSize: 15, fontWeight: '700', ...SECTION_HEADING },
-  hoursDisplay: { flexDirection: 'row', alignItems: 'flex-end', gap: 6, justifyContent: 'center', marginBottom: 16 },
-  hoursValue: { fontSize: 52, fontWeight: '800', lineHeight: 56 },
-  hoursUnit: { fontSize: 18, fontWeight: '500', marginBottom: 8 },
-  sliderLabels: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
-  sliderLabel: { fontSize: 11 },
-  qualityDisplay: { flexDirection: 'row', alignItems: 'center', gap: 10, justifyContent: 'center', marginBottom: 16 },
-  qualityEmoji: { fontSize: 32 },
-  qualityLabel: { fontSize: 18, fontWeight: '700' },
-  qualityBtns: { flexDirection: 'row', gap: 8 },
-  qualityBtn: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 10,
-    borderRadius: 12,
-    gap: 4,
-  },
-  qualityBtnEmoji: { fontSize: 20 },
-  qualityBtnNum: { fontSize: 11, fontWeight: '700' },
-  saveBtn: {
-    borderRadius: 14,
-    paddingVertical: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 54,
-    marginBottom: 16,
-  },
-  saveBtnContent: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  saveBtnText: { color: '#FFF', fontSize: 16, fontWeight: '700' },
-  avgCard: {},
-  avgRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  avgIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  avgLabel: { fontSize: 12, marginBottom: 2 },
-  avgValue: { fontSize: 16, fontWeight: '700' },
+  hours: { flexDirection: 'row', alignItems: 'center', marginBottom: SPACE.lg },
+  amount: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: SPACE.sm },
+  number: { fontSize: TYPE.display, lineHeight: 64, letterSpacing: -1.2, ...HEADING },
+  unit: { fontSize: TYPE.lead },
+  label: { fontSize: TYPE.body, fontWeight: '600', marginBottom: SPACE.sm },
+  save: { marginTop: SPACE.gutter },
+  average: { fontSize: TYPE.body, lineHeight: 21, marginBottom: SPACE.xs },
 });

@@ -26,7 +26,7 @@ interface UserProfileState extends UserProfile {
   removeSubject: (id: string) => void;
   setGoals: (goals: UserGoals) => void;
   setAvatarUri: (uri: string | undefined) => void;
-  completeOnboarding: (data: Partial<UserProfile>) => void;
+  completeOnboarding: (data: { displayName: string; goals: Partial<UserGoals> }) => void;
   replayOnboarding: () => void;
   addXp: (amount: number) => void;
   resetProfile: () => void;
@@ -35,7 +35,7 @@ interface UserProfileState extends UserProfile {
 }
 
 const initialProfile: UserProfile = {
-  displayName: 'Student',
+  displayName: '',
   university: '',
   course: '',
   subjectCount: 0,
@@ -101,17 +101,13 @@ export const useUserProfileStore = create<UserProfileState>()(
         set((s) => ({ subjects: s.subjects.filter((sub) => sub.id !== id) })),
       setGoals: (goals) => set({ goals }),
       setAvatarUri: (avatarUri) => set({ avatarUri }),
-      completeOnboarding: (data) => {
-        const validSubjects = (data.subjects ?? []).filter((s) => s.name.trim());
-        set({
-          ...data,
+      // Merges, because the welcome screens can be replayed by someone with a full profile.
+      completeOnboarding: ({ displayName, goals }) =>
+        set((s) => ({
           onboardingComplete: true,
-          displayName: data.displayName?.trim() || 'Student',
-          university: data.university?.trim() ?? '',
-          subjects: validSubjects,
-          subjectCount: validSubjects.length,
-        });
-      },
+          displayName: displayName.trim() || s.displayName,
+          goals: { ...s.goals, ...goals },
+        })),
       replayOnboarding: () => set({ onboardingComplete: false }),
       addXp: (amount) => {
         const state = get();

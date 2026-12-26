@@ -1,168 +1,120 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet } from 'react-native';
-import { Text } from '../../components/ui/Text';
+import React, { useState } from 'react';
+import { StyleSheet } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useTheme } from '../../theme/ThemeContext';
-import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
-import { ScreenHeader } from '../../components/ui/ScreenHeader';
-import { Button } from '../../components/ui/Button';
-import { FlashcardFlip } from '../../components/flashcards/FlashcardFlip';
+import { RevealCard } from '../../components/flashcards/RevealCard';
 import { ReviewRatingButtons } from '../../components/flashcards/ReviewRatingButtons';
-import { FlashcardAnalyticsCard } from '../../components/flashcards/FlashcardAnalyticsCard';
-import { ConfettiCelebration } from '../../components/flashcards/ConfettiCelebration';
-import { useFlashcardsStore } from '../../stores/flashcardsStore';
-import { ReviewRating } from '../../types/flashcard';
+import { Button } from '../../components/ui/Button';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { HighlightText } from '../../components/ui/HighlightText';
+import { ListRow } from '../../components/ui/ListRow';
+import { ProgressBar } from '../../components/ui/ProgressBar';
+import { ScreenHeader } from '../../components/ui/ScreenHeader';
+import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
+import { Text } from '../../components/ui/Text';
 import { StudyStackParamList } from '../../navigation/types';
+import { formatStudyDuration } from '../../services/flashcards/flashcardStats';
+import { useFlashcardsStore } from '../../stores/flashcardsStore';
+import { useTheme } from '../../theme/ThemeContext';
+import { SPACE, TYPE } from '../../theme/tokens';
+import { FlashcardSessionStats, ReviewRating } from '../../types/flashcard';
 
 type Props = NativeStackScreenProps<StudyStackParamList, 'Review'>;
 
 export function ReviewScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
   const { deckId } = route.params;
-  const deck = useFlashcardsStore((s) => s.decks.find((d) => d.id === deckId));
+  const deckName = useFlashcardsStore((s) => s.decks.find((d) => d.id === deckId)?.name) ?? 'Review';
   const reviewCardWithRating = useFlashcardsStore((s) => s.reviewCardWithRating);
   const completeStudySession = useFlashcardsStore((s) => s.completeStudySession);
   const [queue] = useState(() => {
-    const due = useFlashcardsStore.getState().getDueCards(deckId);
-    if (due.length > 0) {
-      return due;
-    }
-    return useFlashcardsStore.getState().getDeckCards(deckId);
+    const { getDueCards, getDeckCards } = useFlashcardsStore.getState();
+    const due = getDueCards(deckId);
+    return due.length > 0 ? due : getDeckCards(deckId);
   });
-
+  const [startedAt] = useState(() => Date.now());
   const [index, setIndex] = useState(0);
-  const [flipped, setFlipped] = useState(false);
-  const [completed, setCompleted] = useState(false);
-  const [sessionStats, setSessionStats] = useState({
-    cardsReviewed: 0,
-    correctCount: 0,
-    studyTimeMs: 0,
-    accuracyPercent: 0,
-    masteryScore: 0,
-  });
+  const [revealed, setRevealed] = useState(false);
+  const [knownCount, setKnownCount] = useState(0);
+  const [summary, setSummary] = useState<FlashcardSessionStats>();
 
-  const sessionStart = useRef(Date.now());
-  const reviewedRef = useRef(0);
-  const correctRef = useRef(0);
-
-  const card = queue[index];
-
-  useEffect(() => {
-    if (completed) {
-      return;
-    }
-    setFlipped(false);
-  }, [index, completed]);
-
-  const finishSession = () => {
-    const studyTimeMs = Date.now() - sessionStart.current;
-    const finalStats = completeStudySession(deckId, {
-      cardsReviewed: reviewedRef.current,
-      correctCount: correctRef.current,
-      studyTimeMs,
-    });
-    setSessionStats(finalStats);
-    setCompleted(true);
-  };
-
-  const rate = (rating: ReviewRating) => {
-    if (!card) return;
-
-    reviewCardWithRating(card.id, rating);
-    reviewedRef.current += 1;
-    if (rating !== 'hard') {
-      correctRef.current += 1;
-    }
-
-    setFlipped(false);
-
-    if (index + 1 >= queue.length) {
-      finishSession();
-    } else {
-      setIndex((prev) => prev + 1);
-    }
-  };
+  const back = () => navigation.goBack();
 
   if (queue.length === 0) {
     return (
-      <ScreenWrapper scroll={false}>
-        <ScreenHeader title="Study" onBack={() => navigation.goBack()} />
-        <View style={styles.center}>
-          <Text style={[styles.emptyTitle, { color: colors.text }]}>No cards to study</Text>
-          <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
-            Add cards to this deck first.
-          </Text>
-          <Button title="Go back" onPress={() => navigation.goBack()} style={styles.doneBtn} />
-        </View>
+      <ScreenWrapper>
+        <ScreenHeader title={deckName} onBack={back} />
+        <EmptyState
+          title="No cards to review"
+          body="Add a card to this deck, then come back to review it."
+          action={{ label: 'Back to deck', onPress: back }}
+        />
       </ScreenWrapper>
     );
   }
 
-  if (completed) {
+  if (summary) {
+    const forgotten = summary.cardsReviewed - summary.correctCount;
     return (
-      <ScreenWrapper scroll={false}>
-        <ConfettiCelebration active />
-        <ScreenHeader title="Complete!" onBack={() => navigation.goBack()} />
-        <View style={styles.center}>
-          <Text style={styles.celebrationEmoji}>🎉</Text>
-          <Text style={[styles.doneTitle, { color: colors.text }]}>Deck complete!</Text>
-          <Text style={[styles.doneSub, { color: colors.textSecondary }]}>
-            Great work — you earned bonus XP for finishing this session.
-          </Text>
-          <FlashcardAnalyticsCard stats={sessionStats} title="Your session" />
-          <Button title="Done" onPress={() => navigation.goBack()} style={styles.doneBtn} />
-        </View>
+      <ScreenWrapper>
+        <ScreenHeader title="Review finished" subtitle={deckName} onBack={back} />
+        <HighlightText
+          progress={summary.correctCount / summary.cardsReviewed}
+          label={`You knew ${summary.correctCount} of ${summary.cardsReviewed} cards`}
+          style={styles.result}
+          animated
+        >
+          {`${summary.correctCount} of ${summary.cardsReviewed}`}
+        </HighlightText>
+        <Text style={[styles.caption, { color: colors.textSecondary }]}>
+          {forgotten === 0
+            ? 'You knew every card.'
+            : `Cards you knew. The ${forgotten === 1 ? 'one you forgot comes' : `${forgotten} you forgot come`} back tomorrow.`}
+        </Text>
+        <ListRow title="Time spent" value={formatStudyDuration(summary.studyTimeMs)} />
+        <ListRow title="Deck mastered" value={`${summary.masteryScore}%`} />
+        <Button title="Back to deck" onPress={back} style={styles.done} />
       </ScreenWrapper>
     );
   }
+
+  const card = queue[index];
+
+  const rate = (rating: ReviewRating) => {
+    const nextKnownCount = knownCount + (rating === 'hard' ? 0 : 1);
+    reviewCardWithRating(card.id, rating);
+    setKnownCount(nextKnownCount);
+    setRevealed(false);
+
+    if (index + 1 < queue.length) {
+      setIndex(index + 1);
+      return;
+    }
+    setSummary(
+      completeStudySession(deckId, {
+        cardsReviewed: queue.length,
+        correctCount: nextKnownCount,
+        studyTimeMs: Date.now() - startedAt,
+      }),
+    );
+  };
 
   return (
-    <ScreenWrapper scroll={false}>
-      <ScreenHeader
-        title={`${index + 1} / ${queue.length}`}
-        onBack={() => navigation.goBack()}
-      />
-
-      <View style={[styles.progressTrack, { backgroundColor: colors.surfaceSecondary }]}>
-        <View
-          style={[
-            styles.progressFill,
-            {
-              width: `${((index + (flipped ? 0.5 : 0)) / queue.length) * 100}%`,
-              backgroundColor: deck?.color ?? colors.primary,
-            },
-          ]}
-        />
-      </View>
-
-      <FlashcardFlip
-        front={card.front}
-        back={card.back}
-        flipped={flipped}
-        onFlip={() => setFlipped((prev) => !prev)}
-        accentColor={deck?.color}
-      />
-
-      {flipped ? (
-        <ReviewRatingButtons onRate={rate} />
+    <ScreenWrapper scroll={false} style={styles.screen}>
+      <ScreenHeader title={deckName} onBack={back} />
+      <ProgressBar progress={index / queue.length} label={`Card ${index + 1} of ${queue.length}`} />
+      <RevealCard key={card.id} question={card.front} answer={card.back} revealed={revealed} />
+      {revealed ? (
+        <ReviewRatingButtons card={card} onRate={rate} />
       ) : (
-        <Text style={[styles.flipHint, { color: colors.textMuted }]}>
-          Tap the card to flip, then rate your recall
-        </Text>
+        <Button title="Show answer" onPress={() => setRevealed(true)} />
       )}
     </ScreenWrapper>
   );
 }
 
 const styles = StyleSheet.create({
-  progressTrack: { height: 4, borderRadius: 2, overflow: 'hidden', marginBottom: 8 },
-  progressFill: { height: 4, borderRadius: 2 },
-  flipHint: { textAlign: 'center', fontSize: 13, marginTop: 8 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 12 },
-  emptyTitle: { fontSize: 22, fontWeight: '700' },
-  emptySub: { fontSize: 15, textAlign: 'center' },
-  celebrationEmoji: { fontSize: 56 },
-  doneTitle: { fontSize: 26, fontWeight: '800', textAlign: 'center' },
-  doneSub: { fontSize: 15, textAlign: 'center', lineHeight: 22, marginBottom: 8 },
-  doneBtn: { minWidth: 180, marginTop: 8 },
+  screen: { paddingBottom: SPACE.gutter },
+  result: { fontSize: TYPE.display, lineHeight: 62 },
+  caption: { fontSize: TYPE.body, lineHeight: 22, marginTop: SPACE.sm, marginBottom: SPACE.lg },
+  done: { marginTop: SPACE.xl },
 });

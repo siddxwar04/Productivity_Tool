@@ -1,3 +1,4 @@
+import { dateKey, shiftDateKey } from '../../utils/dates';
 import { PlannerBlock } from '../../types';
 import {
   PLANNER_END_HOUR,
@@ -75,12 +76,20 @@ export function minutesToTime(totalMinutes: number): { hour: number; minute: num
   return { hour, minute };
 }
 
+/** Blocks repeat every week, so one marked done starts fresh on Monday. */
+export function isBlockDone(block: PlannerBlock, today = dateKey()): boolean {
+  if (!block.completed || !block.completedOn) return false;
+  const [year, month, day] = today.split('-').map(Number);
+  const daysSinceMonday = (new Date(year, month - 1, day).getDay() + 6) % 7;
+  return block.completedOn >= shiftDateKey(today, -daysSinceMonday);
+}
+
 export function computeWeeklyAnalytics(
   blocks: PlannerBlock[],
   weeklyGoalHours: number,
 ): WeeklyPlannerAnalytics {
   const totalStudyMinutes = blocks.reduce((sum, block) => sum + block.durationMinutes, 0);
-  const completed = blocks.filter((block) => block.completed).length;
+  const completed = blocks.filter((block) => isBlockDone(block)).length;
   const completionPercent = blocks.length === 0 ? 0 : Math.round((completed / blocks.length) * 100);
 
   const subjectMap = new Map<string, { minutes: number; color: string }>();

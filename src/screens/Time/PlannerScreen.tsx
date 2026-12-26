@@ -1,32 +1,44 @@
-import React, { memo, useMemo, useState } from 'react';
-import { View, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
-import { Text } from '../../components/ui/Text';
-import { Alert } from '../../utils/alert';
+import React, { useCallback, useMemo, useState } from 'react';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useTheme } from '../../theme/ThemeContext';
+import { Alert } from '../../utils/alert';
+import { SPACE } from '../../theme/tokens';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { Button } from '../../components/ui/Button';
+import { Choices } from '../../components/ui/Choices';
+import { ListRow } from '../../components/ui/ListRow';
 import { usePlannerStore } from '../../stores/plannerStore';
 import { useUserProfileStore } from '../../stores/userProfileStore';
 import { StudyStackParamList } from '../../navigation/types';
+import { DayPicker } from '../../components/planner/DayPicker';
 import { PlannerAnalyticsPanel } from '../../components/planner/PlannerAnalyticsPanel';
-import { WeeklyTimetableGrid } from '../../components/planner/WeeklyTimetableGrid';
-import { DayTimelineView } from '../../components/planner/DayTimelineView';
+import { PlannerGrid } from '../../components/planner/PlannerGrid';
 import { StudyBlockEditorModal } from '../../components/planner/StudyBlockEditorModal';
+import { blockTimeRange, isOnGrid } from '../../components/planner/plannerTime';
 import {
   PLANNER_DAY_INDICES,
   PLANNER_DAY_LABELS,
   PlannerBlockInput,
   PlannerViewMode,
 } from '../../types/planner';
-import { computeWeeklyAnalytics } from '../../services/planner/plannerUtils';
+import { computeWeeklyAnalytics, getSubjectLabel } from '../../services/planner/plannerUtils';
 import { PlannerBlock } from '../../types';
 
 type Props = NativeStackScreenProps<StudyStackParamList, 'Planner'>;
 
+/** Below this, seven readable day columns don't fit. */
+const WEEK_MIN_WIDTH = 760;
+
+const WEEK: readonly number[] = PLANNER_DAY_INDICES;
+
+const VIEWS: { value: PlannerViewMode; label: string }[] = [
+  { value: 'day', label: 'Day' },
+  { value: 'week', label: 'Week' },
+];
+
 export function PlannerScreen({ navigation }: Props) {
-  const { colors } = useTheme();
+  const { width } = useWindowDimensions();
   const blocks = usePlannerStore((s) => s.blocks);
   const addBlock = usePlannerStore((s) => s.addBlock);
   const updateBlock = usePlannerStore((s) => s.updateBlock);
@@ -34,86 +46,49 @@ export function PlannerScreen({ navigation }: Props) {
   const duplicateBlock = usePlannerStore((s) => s.duplicateBlock);
   const moveBlock = usePlannerStore((s) => s.moveBlock);
   const toggleBlockComplete = usePlannerStore((s) => s.toggleBlockComplete);
-  const studyHoursPerDay = useUserProfileStore((s) => s.goals.studyHoursPerDay);
+  const weeklyGoalHours = useUserProfileStore((s) => s.goals.studyHoursPerDay) * 7;
 
-  const [viewMode, setViewMode] = useState<PlannerViewMode>('week');
-  const [selectedDay, setSelectedDay] = useState(new Date().getDay());
+  const [viewMode, setViewMode] = useState<PlannerViewMode>(width < WEEK_MIN_WIDTH ? 'day' : 'week');
+  const [selectedDay, setSelectedDay] = useState(() => new Date().getDay());
   const [editorVisible, setEditorVisible] = useState(false);
   const [editingBlock, setEditingBlock] = useState<PlannerBlock | null>(null);
 
-  const weeklyGoalHours = studyHoursPerDay * 7;
-  const analytics = useMemo(
-    () => computeWeeklyAnalytics(blocks, weeklyGoalHours),
-    [blocks, weeklyGoalHours],
-  );
+  const analytics = useMemo(() => computeWeeklyAnalytics(blocks, weeklyGoalHours), [blocks, weeklyGoalHours]);
+  const days = useMemo(() => (viewMode === 'day' ? [selectedDay] : WEEK), [viewMode, selectedDay]);
+  const offGrid = blocks.filter((b) => !isOnGrid(b) && days.includes(b.dayOfWeek));
 
-  const selectedDayLabel =
-    PLANNER_DAY_LABELS[PLANNER_DAY_INDICES.indexOf(selectedDay as (typeof PLANNER_DAY_INDICES)[number])] ?? 'Day';
-
-  const dayBlocks = useMemo(
-    () => blocks.filter((b) => b.dayOfWeek === selectedDay),
-    [blocks, selectedDay],
-  );
-
-  const openCreate = () => {
-    setEditingBlock(null);
-    setEditorVisible(true);
-  };
-
-  const openEdit = (block: PlannerBlock) => {
+  const openEditor = useCallback((block: PlannerBlock | null) => {
     setEditingBlock(block);
     setEditorVisible(true);
+  }, []);
+
+  const closeEditor = () => {
+    setEditorVisible(false);
+    setEditingBlock(null);
   };
 
-  const handleSave = (input: PlannerBlockInput): boolean => {
-    if (editingBlock) {
-      return updateBlock(editingBlock.id, {
-        title: input.title,
-        subject: input.subject,
-        description: input.description,
-        dayOfWeek: input.dayOfWeek,
-        startHour: input.startHour,
-        startMinute: input.startMinute,
-        durationMinutes: input.durationMinutes,
-        color: input.color,
-        priority: input.priority,
-        subjectId: input.subjectId,
-      });
-    }
+  const handleSave = (input: PlannerBlockInput): boolean =>
+    editingBlock ? updateBlock(editingBlock.id, input) : addBlock(input).length > 0;
 
-    const id = addBlock({
-      title: input.title,
-      subject: input.subject,
-      description: input.description,
-      dayOfWeek: input.dayOfWeek,
-      startHour: input.startHour,
-      startMinute: input.startMinute,
-      durationMinutes: input.durationMinutes,
-      color: input.color,
-      priority: input.priority,
-      subjectId: input.subjectId,
-    });
-    return id.length > 0;
-  };
-
-  const handleMove = (blockId: string, dayOfWeek: number, startHour: number, startMinute: number) => {
-    const ok = moveBlock(blockId, dayOfWeek, startHour, startMinute);
-    if (!ok) {
-      Alert.alert('Schedule conflict', 'That time slot overlaps another study session.');
-    }
-  };
+  const handleMove = useCallback(
+    (blockId: string, dayOfWeek: number, startHour: number, startMinute: number) => {
+      if (!moveBlock(blockId, dayOfWeek, startHour, startMinute)) {
+        Alert.alert('That time is taken', 'It overlaps another study block, so this one stayed where it was.');
+      }
+    },
+    [moveBlock],
+  );
 
   const handleDelete = () => {
     if (!editingBlock) return;
-    Alert.alert('Delete block', 'Remove this study session?', [
+    Alert.alert('Delete this study block?', `${getSubjectLabel(editingBlock)} will be removed from your planner.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
         style: 'destructive',
         onPress: () => {
           deleteBlock(editingBlock.id);
-          setEditorVisible(false);
-          setEditingBlock(null);
+          closeEditor();
         },
       },
     ]);
@@ -121,143 +96,67 @@ export function PlannerScreen({ navigation }: Props) {
 
   const handleDuplicate = () => {
     if (!editingBlock) return;
-    const id = duplicateBlock(editingBlock.id);
-    if (!id) {
-      Alert.alert('Could not duplicate', 'Try a different time slot to avoid overlap.');
+    if (!duplicateBlock(editingBlock.id)) {
+      Alert.alert('No free time after this block', 'Move or delete a later block, then duplicate this one again.');
       return;
     }
-    setEditorVisible(false);
-    setEditingBlock(null);
+    closeEditor();
+  };
+
+  const handleToggleComplete = () => {
+    if (!editingBlock) return;
+    toggleBlockComplete(editingBlock.id);
+    closeEditor();
   };
 
   return (
-    <ScreenWrapper scroll={false}>
-      <ScreenHeader title="Weekly planner" onBack={() => navigation.goBack()} />
+    <ScreenWrapper style={[styles.screen, width >= WEEK_MIN_WIDTH && styles.wide]}>
+      <ScreenHeader title="Planner" onBack={() => navigation.goBack()} />
+      <PlannerAnalyticsPanel analytics={analytics} />
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        <PlannerAnalyticsPanel analytics={analytics} />
+      <View style={styles.choices}>
+        <Choices label="View" options={VIEWS} value={viewMode} onChange={setViewMode} fill />
+        {viewMode === 'day' && <DayPicker value={selectedDay} onChange={setSelectedDay} />}
+      </View>
 
-        <View style={[styles.toggleRow, { backgroundColor: colors.surfaceSecondary }]}>
-          <MemoToggleButton
-            label="Week grid"
-            active={viewMode === 'week'}
-            onPress={() => setViewMode('week')}
-            colors={colors}
-          />
-          <MemoToggleButton
-            label="Day timeline"
-            active={viewMode === 'day'}
-            onPress={() => setViewMode('day')}
-            colors={colors}
-          />
-        </View>
+      {offGrid.map((block) => (
+        <ListRow
+          key={block.id}
+          title={getSubjectLabel(block)}
+          subtitle={`${PLANNER_DAY_LABELS[WEEK.indexOf(block.dayOfWeek)]}, ${blockTimeRange(block)}`}
+          onPress={() => openEditor(block)}
+        />
+      ))}
 
-        {viewMode === 'week' ? (
-          <WeeklyTimetableGrid
-            blocks={blocks}
-            onBlockPress={openEdit}
-            onBlockMove={handleMove}
-          />
-        ) : (
-          <>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.dayPicker}>
-              {PLANNER_DAY_INDICES.map((day, index) => (
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  key={day}
-                  onPress={() => setSelectedDay(day)}
-                  style={[
-                    styles.dayChip,
-                    { backgroundColor: selectedDay === day ? colors.primary : colors.surfaceSecondary },
-                  ]}
-                >
-                  <Text style={{ color: selectedDay === day ? '#FFF' : colors.text, fontWeight: '700' }}>
-                    {PLANNER_DAY_LABELS[index]}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
+      {/* A new key scrolls the newly shown days back to their working hours. */}
+      <PlannerGrid
+        key={days.join()}
+        days={days}
+        blocks={blocks}
+        onBlockPress={openEditor}
+        onBlockMove={handleMove}
+      />
 
-            <DayTimelineView
-              dayOfWeek={selectedDay}
-              dayLabel={selectedDayLabel}
-              blocks={dayBlocks}
-              allBlocks={blocks}
-              onBlockPress={openEdit}
-              onBlockMove={handleMove}
-            />
-          </>
-        )}
-
-        <Button title="+ Add study block" onPress={openCreate} variant="secondary" style={styles.addBtn} />
-
-        {editingBlock ? (
-          <Button
-            title={editingBlock.completed ? 'Mark incomplete' : 'Mark complete'}
-            onPress={() => toggleBlockComplete(editingBlock.id)}
-            variant="ghost"
-          />
-        ) : null}
-      </ScrollView>
+      <Button title="Add study block" onPress={() => openEditor(null)} style={styles.add} />
 
       <StudyBlockEditorModal
         visible={editorVisible}
         initial={editingBlock}
         defaultDay={selectedDay}
-        onClose={() => {
-          setEditorVisible(false);
-          setEditingBlock(null);
-        }}
+        blocks={blocks}
+        onClose={closeEditor}
         onSave={handleSave}
-        onDelete={editingBlock ? handleDelete : undefined}
-        onDuplicate={editingBlock ? handleDuplicate : undefined}
+        onDelete={handleDelete}
+        onDuplicate={handleDuplicate}
+        onToggleComplete={handleToggleComplete}
       />
     </ScreenWrapper>
   );
 }
 
-function ToggleButton({
-  label,
-  active,
-  onPress,
-  colors,
-}: {
-  label: string;
-  active: boolean;
-  onPress: () => void;
-  colors: { primary: string; surface: string; text: string };
-}) {
-  return (
-    <TouchableOpacity
-      accessibilityRole="button"
-      onPress={onPress}
-      style={[
-        styles.toggleBtn,
-        { backgroundColor: active ? colors.primary : 'transparent' },
-      ]}
-    >
-      <Text style={{ color: active ? '#FFF' : colors.text, fontWeight: '700' }}>{label}</Text>
-    </TouchableOpacity>
-  );
-}
-
-const MemoToggleButton = memo(ToggleButton);
-
 const styles = StyleSheet.create({
-  content: { paddingBottom: 32 },
-  toggleRow: {
-    flexDirection: 'row',
-    borderRadius: 12,
-    padding: 4,
-    marginBottom: 14,
-  },
-  toggleBtn: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 10,
-    borderRadius: 10,
-  },
-  dayPicker: { marginBottom: 12 },
-  dayChip: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, marginRight: 8 },
-  addBtn: { marginTop: 16 },
+  screen: { flexGrow: 1, paddingBottom: SPACE.lg },
+  wide: { maxWidth: 960 },
+  choices: { gap: SPACE.sm, marginBottom: SPACE.md },
+  add: { marginTop: SPACE.md },
 });

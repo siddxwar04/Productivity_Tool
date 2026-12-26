@@ -48,7 +48,6 @@ export interface Milestone {
   id: string;
   title: string;
   description: string;
-  icon: string;
   xpReward: number;
   unlockedAt?: string;
 }
@@ -106,6 +105,8 @@ export interface PlannerBlock {
   color: string;
   priority?: 'low' | 'medium' | 'high';
   completed?: boolean;
+  /** Day it was marked done. Blocks repeat weekly, so this only counts for that week. */
+  completedOn?: string;
 }
 
 export interface MoodEntry {
@@ -146,14 +147,6 @@ export interface Peer {
   streak: number;
   studyHoursWeek: number;
   isPartner: boolean;
-}
-
-export interface ScheduleSuggestion {
-  id: string;
-  title: string;
-  startHour: number;
-  durationMinutes: number;
-  reason: string;
 }
 
 export type PomodoroPhase = 'work' | 'shortBreak' | 'longBreak';
@@ -199,11 +192,20 @@ export interface AppSettings {
   accentPreset: AccentPreset;
 }
 
+export interface FocusRecord {
+  endedAt: number;
+  minutes: number;
+  /** What the user said they were working on, or ''. */
+  label: string;
+}
+
 export interface AnalyticsData {
   todayStudyMinutes: number;
   totalStudyHours: number;
   totalPomodoros: number;
   dailyHistory: Record<string, number>;
+  /** Finished focus sessions, oldest first. */
+  sessions: FocusRecord[];
   lastStudyDate: string;
   flashcardsReviewed: number;
 }

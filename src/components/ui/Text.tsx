@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Platform,
   StyleProp,
   StyleSheet,
   Text as NativeText,
@@ -16,10 +17,12 @@ import { bodyFontForWeight } from '../../utils/typography';
  */
 function withFont(style: StyleProp<TextStyle>): TextStyle {
   const flat = StyleSheet.flatten(style) ?? {};
-  const isHeading = flat.fontFamily?.startsWith('SpaceGrotesk');
+  const isHeading = flat.fontFamily?.startsWith('Bricolage');
+  const family = isHeading ? flat.fontFamily : bodyFontForWeight(flat.fontWeight);
   return {
     ...flat,
-    fontFamily: isHeading ? flat.fontFamily : bodyFontForWeight(flat.fontWeight),
+    // Browsers fall back to a serif font unless told otherwise.
+    fontFamily: Platform.OS === 'web' ? `${family}, system-ui, sans-serif` : family,
     fontWeight: 'normal',
   };
 }

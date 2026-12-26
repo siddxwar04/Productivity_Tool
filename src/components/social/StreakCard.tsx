@@ -36,7 +36,7 @@ function StreakCardComponent({ friendName, streakCount, onPress }: StreakCardPro
         </Text>
       </View>
       <View style={styles.countWrap}>
-        <Text style={[styles.count, { color: colors.streak }]}>{streakCount}</Text>
+        <Text style={[styles.count, { color: colors.text }]}>{streakCount}</Text>
         <Text style={styles.countFlame}>🔥</Text>
       </View>
     </TouchableOpacity>

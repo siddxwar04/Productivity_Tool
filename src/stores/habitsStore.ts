@@ -17,16 +17,10 @@ interface HabitsState {
   resetHabits: () => void;
 }
 
-const seedHabits: Habit[] = [
-  { id: 'h1', name: 'Read', targetPerDay: 1, completedToday: 0, color: '#6366F1', streak: 0 },
-  { id: 'h2', name: 'Exercise', targetPerDay: 1, completedToday: 0, color: '#10B981', streak: 0 },
-  { id: 'h3', name: 'Review notes', targetPerDay: 2, completedToday: 0, color: '#F59E0B', streak: 0 },
-];
-
 export const useHabitsStore = create<HabitsState>()(
   persist(
     (set, get) => ({
-      habits: seedHabits,
+      habits: [],
       lastResetDate: '',
       toggleHabitProgress: (id) => {
         const today = todayKey();
@@ -55,7 +49,7 @@ export const useHabitsStore = create<HabitsState>()(
           habits: s.habits.map((h) => startHabitDay(h, today)),
         }));
       },
-      resetHabits: () => set({ habits: seedHabits, lastResetDate: '' }),
+      resetHabits: () => set({ habits: [], lastResetDate: '' }),
     }),
     {
       name: 'nexara-habits',

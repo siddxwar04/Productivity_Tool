@@ -15,23 +15,10 @@ interface DeadlinesState {
   resetDeadlines: () => void;
 }
 
-function daysFromNow(days: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + days);
-  d.setHours(23, 59, 0, 0);
-  return d.toISOString();
-}
-
-const seedDeadlines: Deadline[] = [
-  { id: 'd1', title: 'Calculus Problem Set 4', subjectId: 's1', dueAt: daysFromNow(1), priority: 'high', completed: false },
-  { id: 'd2', title: 'History Essay Draft', subjectId: 's2', dueAt: daysFromNow(3), priority: 'medium', completed: false },
-  { id: 'd3', title: 'Chemistry Lab Report', subjectId: 's3', dueAt: daysFromNow(5), priority: 'high', completed: false },
-];
-
 export const useDeadlinesStore = create<DeadlinesState>()(
   persist(
     (set, get) => ({
-      deadlines: seedDeadlines,
+      deadlines: [],
       getUpcoming: (limit = 3) =>
         get()
           .deadlines.filter((d) => !d.completed)
@@ -60,7 +47,7 @@ export const useDeadlinesStore = create<DeadlinesState>()(
         rescheduleAllNotifications();
       },
       resetDeadlines: () => {
-        set({ deadlines: seedDeadlines });
+        set({ deadlines: [] });
         rescheduleAllNotifications();
       },
     }),

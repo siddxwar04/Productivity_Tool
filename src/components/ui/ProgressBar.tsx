@@ -1,40 +1,35 @@
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
-import { Text } from './Text';
+import { StyleSheet, View } from 'react-native';
 import { useTheme } from '../../theme/ThemeContext';
+import { Text } from './Text';
 
 interface ProgressBarProps {
   progress: number;
-  color?: string;
   height?: number;
   label?: string;
 }
 
-export function ProgressBar({ progress, color, height = 8, label }: ProgressBarProps) {
+export function ProgressBar({ progress, height = 10, label }: ProgressBarProps) {
   const { colors } = useTheme();
-  const fillColor = color ?? colors.primary;
-  const pct = Math.min(Math.max(progress, 0), 1);
-
+  const percent = Math.round(Math.min(Math.max(progress, 0), 1) * 100);
   return (
-    <View>
-      {label && (
-        <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text>
-      )}
-      <View style={[styles.track, { backgroundColor: colors.surfaceSecondary, height, borderRadius: height / 2 }]}>
-        <View
-          style={{
-            width: `${pct * 100}%`,
-            backgroundColor: fillColor,
-            height,
-            borderRadius: height / 2,
-          }}
-        />
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      aria-valuenow={percent}
+      aria-valuemin={0}
+      aria-valuemax={100}
+    >
+      {label ? <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text> : null}
+      <View style={[styles.track, { backgroundColor: colors.surfaceSecondary, height }]}>
+        <View style={{ width: `${percent}%`, height, backgroundColor: colors.highlight }} />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: 12, marginBottom: 6 },
-  track: { overflow: 'hidden' },
+  label: { fontSize: 13, marginBottom: 6 },
+  track: { overflow: 'hidden', borderRadius: 3 },
 });

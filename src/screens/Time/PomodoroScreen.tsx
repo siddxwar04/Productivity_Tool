@@ -1,17 +1,17 @@
-import React, { useCallback, useEffect, useRef } from 'react';
-import { Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useIsFocused } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Circle } from 'react-native-svg';
 import { Button } from '../../components/ui/Button';
-import { ScreenHeader } from '../../components/ui/ScreenHeader';
+import { Choices } from '../../components/ui/Choices';
+import { Field } from '../../components/ui/Field';
+import { HighlightText } from '../../components/ui/HighlightText';
+import { IconButton } from '../../components/ui/IconButton';
+import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { Text } from '../../components/ui/Text';
 import { useCountdown } from '../../hooks/useCountdown';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
-import { useStreak } from '../../hooks/useStreak';
 import { StudyStackParamList } from '../../navigation/types';
 import {
   formatClock,
@@ -20,31 +20,32 @@ import {
   remainingMs,
 } from '../../services/focus/focusTimer';
 import { useAnalyticsStore } from '../../stores/analyticsStore';
+import { useDeadlinesStore } from '../../stores/deadlinesStore';
 import { useFocusLockStore } from '../../stores/focusLockStore';
 import { areTotalsLoaded, useFocusSessionStore } from '../../stores/focusSessionStore';
 import { useSettingsStore } from '../../stores/settingsStore';
+import { useUserProfileStore } from '../../stores/userProfileStore';
 import { useTheme } from '../../theme/ThemeContext';
+import { SPACE, TYPE } from '../../theme/tokens';
 import { PomodoroPhase } from '../../types';
 import { Alert } from '../../utils/alert';
 import { dateKey } from '../../utils/dates';
 import { formatStudyTime } from '../../utils/helpers';
+import { SECTION_HEADING } from '../../utils/typography';
 
 type Props = NativeStackScreenProps<StudyStackParamList, 'Pomodoro'>;
 
-const RADIUS = 120;
-const STROKE = 10;
-const SIZE = (RADIUS + STROKE) * 2;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-
-const PHASES: { phase: PomodoroPhase; label: string }[] = [
-  { phase: 'work', label: 'Focus' },
-  { phase: 'shortBreak', label: 'Short break' },
-  { phase: 'longBreak', label: 'Long break' },
+const PHASES: { value: PomodoroPhase; label: string }[] = [
+  { value: 'work', label: 'Focus' },
+  { value: 'shortBreak', label: 'Short break' },
+  { value: 'longBreak', label: 'Long break' },
 ];
 
 const STEP_MINUTES = 5;
 const MIN_MINUTES = 5;
 const MAX_MINUTES = 120;
+/** How long after a session its result is still the news on this screen. */
+const JUST_FINISHED_MS = 10 * 60_000;
 
 function formatTime(at: number): string {
   return new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -56,9 +57,15 @@ export function PomodoroScreen({ navigation }: Props) {
   const setSettings = useSettingsStore((s) => s.setPomodoro);
   const appsToAvoid = useSettingsStore((s) => s.focusModeApps);
   const todayMinutes = useAnalyticsStore((s) => s.todayStudyMinutes);
-  const { current: streak } = useStreak();
+  const goalMinutes = useUserProfileStore((s) => s.goals.studyHoursPerDay) * 60;
+  const lastSession = useAnalyticsStore((s) => s.sessions[s.sessions.length - 1]);
+  const deadlines = useDeadlinesStore((s) => s.deadlines);
+  const suggestions = useMemo(() => useDeadlinesStore.getState().getUpcoming(3), [deadlines]);
+  const { width } = useWindowDimensions();
 
   const timer = useFocusSessionStore((s) => s.timer);
+  const label = useFocusSessionStore((s) => s.label);
+  const setLabel = useFocusSessionStore((s) => s.setLabel);
   const start = useFocusSessionStore((s) => s.start);
   const pause = useFocusSessionStore((s) => s.pause);
   const reset = useFocusSessionStore((s) => s.reset);
@@ -74,7 +81,6 @@ export function PomodoroScreen({ navigation }: Props) {
   const isWork = phase === 'work';
   const durationMs = idle ? phaseMinutes(phase, settings) * 60_000 : timer.durationMs;
   const leftMs = idle ? durationMs : remainingMs(timer, Date.now());
-  const accent = isWork ? colors.primary : colors.success;
   const cycleDone =
     completedToday === 0 ? 0 : ((completedToday - 1) % POMODOROS_PER_CYCLE) + 1;
 
@@ -97,9 +103,9 @@ export function PomodoroScreen({ navigation }: Props) {
 
   useEffect(() => {
     if (!locked) return undefined;
-    lockSession('Focus session', endSession);
+    lockSession(label || 'Focus session', endSession);
     return unlockSession;
-  }, [locked, lockSession, unlockSession, endSession]);
+  }, [locked, label, lockSession, unlockSession, endSession]);
 
   // Choosing to keep focusing also drops whatever the user was about to do.
   useEffect(() => {
@@ -118,8 +124,8 @@ export function PomodoroScreen({ navigation }: Props) {
       afterExit.current = action;
       requestExit();
     } else {
-      Alert.alert('End this session?', 'The time so far will not be counted.', [
-        { text: 'Cancel', style: 'cancel' },
+      Alert.alert('End this session?', "The time so far won't be counted.", [
+        { text: 'Keep it', style: 'cancel' },
         { text: 'End session', style: 'destructive', onPress: action },
       ]);
     }
@@ -149,183 +155,145 @@ export function PomodoroScreen({ navigation }: Props) {
   const endLabel = waitingToCount
     ? "Can't load your totals. Retrying…"
     : running
-    ? `Ends at ${formatTime(timer.endsAt as number)}`
-    : idle
-      ? `Would end at ${formatTime(Date.now() + durationMs)}`
-      : 'Paused';
+      ? `Ends at ${formatTime(timer.endsAt as number)}`
+      : idle
+        ? `Ends at ${formatTime(Date.now() + durationMs)} if you start now`
+        : 'Paused';
+
+  const justFinished =
+    idle && !isWork && lastSession && Date.now() - lastSession.endedAt < JUST_FINISHED_MS
+      ? lastSession
+      : null;
+
+  const clock = formatClock(leftMs);
+  // Fills the width on phones without letting "120:00" run off a small one.
+  const clockSize = Math.min(104, (Math.min(width, 640) - SPACE.gutter * 2) / (clock.length * 0.6));
+  const clockStyle = { fontSize: clockSize, lineHeight: clockSize * 1.15, fontVariant: ['tabular-nums' as const] };
 
   return (
-    <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]} edges={['top', 'left', 'right']}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <ScreenHeader title={isWork ? 'Focus' : 'Break'} onBack={handleBack} />
+    <ScreenWrapper style={styles.content}>
+      <View style={styles.bar}>
+        <IconButton icon="arrow-back" label="Back" onPress={handleBack} />
+      </View>
 
-        {!running && (
-          <View style={[styles.segments, { backgroundColor: colors.surfaceSecondary }]} accessibilityRole="tablist">
-            {PHASES.map((item) => {
-              const selected = item.phase === phase;
-              return (
-                <TouchableOpacity
-                  key={item.phase}
-                  accessibilityRole="tab"
-                  aria-selected={selected}
-                  onPress={() => !selected && discardThen(() => selectPhase(item.phase))}
-                  style={[styles.segment, selected && { backgroundColor: colors.surface }]}
-                >
-                  <Text style={[styles.segmentText, { color: selected ? colors.text : colors.textSecondary }]}>
-                    {item.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        )}
-
-        <View style={styles.dial} accessibilityRole="timer">
-          <Svg width={SIZE} height={SIZE}>
-            <Circle
-              cx={SIZE / 2}
-              cy={SIZE / 2}
-              r={RADIUS}
-              stroke={colors.surfaceSecondary}
-              strokeWidth={STROKE}
-              fill="none"
-            />
-            <Circle
-              cx={SIZE / 2}
-              cy={SIZE / 2}
-              r={RADIUS}
-              stroke={accent}
-              strokeWidth={STROKE}
-              fill="none"
-              strokeDasharray={[CIRCUMFERENCE, CIRCUMFERENCE]}
-              strokeDashoffset={CIRCUMFERENCE * (1 - leftMs / durationMs)}
-              strokeLinecap="round"
-              transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}
-            />
-          </Svg>
-          <View style={styles.dialText}>
-            <Text style={[styles.clock, { color: colors.text }]}>{formatClock(leftMs)}</Text>
-            <Text style={[styles.ends, { color: colors.textSecondary }]}>{endLabel}</Text>
-          </View>
-        </View>
-
-        {idle && isWork && (
-          <View style={styles.stepper}>
-            {[-STEP_MINUTES, STEP_MINUTES].map((by) => {
-              const atLimit = settings.workMinutes === (by < 0 ? MIN_MINUTES : MAX_MINUTES);
-              return (
-                <TouchableOpacity
-                  key={by}
-                  accessibilityRole="button"
-                  accessibilityLabel={by < 0 ? '5 minutes shorter' : '5 minutes longer'}
-                  disabled={atLimit}
-                  onPress={() => changeLength(by)}
-                  style={[styles.step, { borderColor: colors.border, opacity: atLimit ? 0.4 : 1 }]}
-                >
-                  <Text style={[styles.stepText, { color: colors.text }]}>
-                    {by < 0 ? '−' : '+'}
-                    {STEP_MINUTES} min
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        )}
-
-        <Button
-          title={running ? 'Pause' : idle ? (isWork ? 'Start focus' : 'Start break') : 'Resume'}
-          onPress={handleMain}
-        />
-        {!idle && (
-          <TouchableOpacity
-            accessibilityRole="button"
-            onPress={() => discardThen(reset)}
-            style={styles.secondary}
-          >
-            <Text style={[styles.secondaryText, { color: colors.textSecondary }]}>
-              {isWork ? 'End session' : 'Skip break'}
+      <View style={styles.main}>
+        {justFinished && (
+          <View style={styles.finished} accessibilityLiveRegion="polite">
+            <HighlightText animated progress={1} label="Session finished" style={styles.finishedTotal}>
+              {`${formatStudyTime(justFinished.minutes)} done`}
+            </HighlightText>
+            <Text style={[styles.note, { color: colors.textSecondary }]}>
+              {todayMinutes >= goalMinutes
+                ? `That's ${formatStudyTime(todayMinutes)} today. You've reached your goal.`
+                : `That's ${formatStudyTime(todayMinutes)} today, ${formatStudyTime(goalMinutes - todayMinutes)} to go.`}
             </Text>
-          </TouchableOpacity>
+          </View>
         )}
 
-        {Platform.OS === 'web' && (
-          <Text style={[styles.keys, { color: colors.textSecondary }]}>
-            Space to {running ? 'pause' : idle ? 'start' : 'resume'}, Esc to leave
+        {idle && (
+          <Choices
+            label="Timer type"
+            options={PHASES}
+            value={phase}
+            onChange={(next) => next !== phase && selectPhase(next)}
+            fill
+          />
+        )}
+
+        {idle && isWork ? (
+          <View style={styles.setup}>
+            <Field
+              label="What are you working on?"
+              placeholder="Optional"
+              value={label}
+              onChangeText={setLabel}
+              maxLength={80}
+              returnKeyType="done"
+            />
+            {suggestions.length > 0 && (
+              <Choices
+                label="Pick from your deadlines"
+                options={suggestions.map((d) => ({ value: d.title, label: d.title }))}
+                value={label}
+                onChange={(title) => setLabel(title === label ? '' : title)}
+              />
+            )}
+          </View>
+        ) : (
+          <Text style={[styles.label, { color: colors.text }]} numberOfLines={2}>
+            {isWork ? label || 'Focus' : 'Break'}
           </Text>
         )}
 
-        {!running && (
-          <>
-            <View
-              style={styles.cycle}
-              accessible
-              accessibilityLabel={`${cycleDone} of ${POMODOROS_PER_CYCLE} sessions before a long break`}
-            >
-              {Array.from({ length: POMODOROS_PER_CYCLE }, (_, i) => (
-                <View
-                  key={i}
-                  style={[
-                    styles.dot,
-                    { backgroundColor: i < cycleDone ? colors.primary : colors.border },
-                  ]}
-                />
-              ))}
-              <Text style={[styles.cycleText, { color: colors.textSecondary }]}>
-                {cycleDone} of {POMODOROS_PER_CYCLE} before a long break
-              </Text>
-            </View>
+        <HighlightText
+          progress={idle ? 0 : 1 - leftMs / durationMs}
+          label={`${clock} left`}
+          style={clockStyle}
+        >
+          {clock}
+        </HighlightText>
 
-            <View style={[styles.stats, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              {[
-                { label: 'Today', value: formatStudyTime(todayMinutes) },
-                { label: 'Sessions today', value: String(completedToday) },
-                { label: 'Day streak', value: String(streak) },
-              ].map((stat) => (
-                <View key={stat.label} style={styles.stat}>
-                  <Text style={[styles.statValue, { color: colors.text }]}>{stat.value}</Text>
-                  <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{stat.label}</Text>
-                </View>
-              ))}
+        <View style={styles.under}>
+          <Text style={[styles.note, styles.ends, { color: colors.textSecondary }]}>{endLabel}</Text>
+          {idle && isWork && (
+            <View style={styles.stepper}>
+              <IconButton
+                icon="remove"
+                label="5 minutes shorter"
+                disabled={settings.workMinutes <= MIN_MINUTES}
+                onPress={() => changeLength(-STEP_MINUTES)}
+              />
+              <IconButton
+                icon="add"
+                label="5 minutes longer"
+                disabled={settings.workMinutes >= MAX_MINUTES}
+                onPress={() => changeLength(STEP_MINUTES)}
+              />
             </View>
+          )}
+        </View>
+      </View>
 
-            {isWork && appsToAvoid.length > 0 && (
-              <View style={styles.avoid}>
-                <Ionicons name="phone-portrait-outline" size={16} color={colors.textSecondary} />
-                <Text style={[styles.avoidText, { color: colors.textSecondary }]}>
-                  Stay off {appsToAvoid.join(', ')} until you finish.
-                </Text>
-              </View>
-            )}
-          </>
-        )}
-      </ScrollView>
-    </SafeAreaView>
+      <Button
+        title={running ? 'Pause' : idle ? (isWork ? 'Start focus' : 'Start break') : 'Resume'}
+        onPress={handleMain}
+      />
+      {!idle && (
+        <Button
+          variant="ghost"
+          title={isWork ? 'End session' : 'Skip break'}
+          onPress={() => discardThen(reset)}
+        />
+      )}
+
+      {Platform.OS === 'web' && (
+        <Text style={[styles.note, styles.centre, { color: colors.textMuted }]}>
+          Space to {running ? 'pause' : idle ? 'start' : 'resume'}, Esc to leave
+        </Text>
+      )}
+      {idle && isWork && (
+        <Text style={[styles.note, styles.centre, { color: colors.textMuted }]}>
+          {completedToday === 0
+            ? `A long break comes after ${POMODOROS_PER_CYCLE} sessions.`
+            : `${cycleDone} of ${POMODOROS_PER_CYCLE} sessions before a long break.`}
+          {appsToAvoid.length > 0 ? ` Stay off ${appsToAvoid.join(', ')}.` : ''}
+        </Text>
+      )}
+    </ScreenWrapper>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  content: { padding: 20, paddingBottom: 40 },
-  segments: { flexDirection: 'row', borderRadius: 12, padding: 4, marginBottom: 8 },
-  segment: { flex: 1, minHeight: 44, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  segmentText: { fontSize: 14, fontWeight: '600' },
-  dial: { alignItems: 'center', justifyContent: 'center', marginVertical: 28 },
-  dialText: { position: 'absolute', alignItems: 'center' },
-  clock: { fontSize: 60, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  ends: { fontSize: 14, marginTop: 4 },
-  stepper: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginBottom: 20 },
-  step: { minHeight: 44, paddingHorizontal: 20, borderRadius: 22, borderWidth: 1, justifyContent: 'center' },
-  stepText: { fontSize: 14, fontWeight: '600' },
-  keys: { fontSize: 13, textAlign: 'center', marginTop: 12 },
-  secondary: { minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
-  secondaryText: { fontSize: 15, fontWeight: '600' },
-  cycle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginVertical: 24 },
-  dot: { width: 10, height: 10, borderRadius: 5 },
-  cycleText: { fontSize: 13, marginLeft: 4 },
-  stats: { flexDirection: 'row', borderRadius: 16, borderWidth: 1, paddingVertical: 16 },
-  stat: { flex: 1, alignItems: 'center' },
-  statValue: { fontSize: 20, fontWeight: '700' },
-  statLabel: { fontSize: 12, marginTop: 2 },
-  avoid: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 20 },
-  avoidText: { flex: 1, fontSize: 13 },
+  content: { flexGrow: 1, paddingTop: SPACE.sm },
+  bar: { marginLeft: -13 },
+  main: { flexGrow: 1, justifyContent: 'center', paddingBottom: SPACE.xl },
+  finished: { marginBottom: SPACE.xl },
+  finishedTotal: { fontSize: 40, lineHeight: 48 },
+  setup: { marginTop: SPACE.gutter, marginBottom: SPACE.gutter },
+  label: { fontSize: TYPE.title, lineHeight: 28, marginTop: SPACE.xl, marginBottom: SPACE.md, ...SECTION_HEADING },
+  under: { flexDirection: 'row', alignItems: 'center', minHeight: 48, marginTop: SPACE.sm },
+  ends: { flex: 1 },
+  stepper: { flexDirection: 'row', marginRight: -13 },
+  note: { fontSize: TYPE.caption, lineHeight: 19, marginTop: SPACE.xs },
+  centre: { textAlign: 'center', marginTop: SPACE.md },
 });

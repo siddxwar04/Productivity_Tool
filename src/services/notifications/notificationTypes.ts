@@ -10,5 +10,4 @@ export const NOTIFICATION_IDS = {
 export const NOTIFICATION_CHANNELS = {
   REMINDERS: 'reminders',
   DEADLINES: 'deadlines',
-  SOCIAL: 'social',
 } as const;

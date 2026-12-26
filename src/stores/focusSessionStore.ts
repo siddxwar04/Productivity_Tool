@@ -21,6 +21,9 @@ import { dateKey } from '../utils/dates';
 
 interface FocusSessionState {
   timer: FocusTimer;
+  /** What this session is for, or ''. Kept for the next session too. */
+  label: string;
+  setLabel: (label: string) => void;
   /** Focus sessions finished on `completedDate`. */
   completedToday: number;
   completedDate: string;
@@ -48,6 +51,8 @@ export const useFocusSessionStore = create<FocusSessionState>()(
   persist(
     (set, get) => ({
       timer: idleTimer('work'),
+      label: '',
+      setLabel: (label) => set({ label }),
       completedToday: 0,
       completedDate: '',
 
@@ -102,15 +107,16 @@ export const useFocusSessionStore = create<FocusSessionState>()(
           completedToday: completed,
           completedDate: day,
         });
-        onPomodoroComplete(Math.round(timer.durationMs / 60_000), endedAt);
+        onPomodoroComplete(Math.round(timer.durationMs / 60_000), endedAt, get().label);
         return timer.phase;
       },
     }),
     {
       name: 'nexara-focus-session',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ timer, completedToday, completedDate }) => ({
+      partialize: ({ timer, label, completedToday, completedDate }) => ({
         timer,
+        label,
         completedToday,
         completedDate,
       }),

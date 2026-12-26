@@ -1,73 +1,91 @@
-import React, { useState } from 'react';
-import { View, ActivityIndicator, TouchableOpacity, StyleSheet } from 'react-native';
-import { Text } from '../../components/ui/Text';
+import React, { createElement, useState } from 'react';
+import { ActivityIndicator, Linking, Platform, StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/ThemeContext';
-import { WellnessStackParamList } from '../../navigation/types';
+import { RADIUS, SPACE } from '../../theme/tokens';
+import { Button } from '../../components/ui/Button';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { ScreenHeader } from '../../components/ui/ScreenHeader';
+import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
+import { ProgressStackParamList } from '../../navigation/types';
 import { getYouTubeEmbedUrl } from '../../services/wellnessVideos';
+import { Alert } from '../../utils/alert';
 
-type Props = NativeStackScreenProps<WellnessStackParamList, 'YogaPlayer'>;
+type Props = NativeStackScreenProps<ProgressStackParamList, 'YogaPlayer'>;
+
+/** An iframe never reports a failed load, so browsers are asked directly. Undefined on phones. */
+const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 
 export function YogaPlayerScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
   const { videoId, title } = route.params;
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(isOffline);
   const embedUrl = getYouTubeEmbedUrl(videoId);
 
-  return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top']}>
-      <View style={[styles.bar, { borderBottomColor: colors.border, backgroundColor: colors.surface }]}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={() => navigation.goBack()} style={styles.iconBtn}>
-          <Ionicons name="close" size={24} color={colors.text} />
-        </TouchableOpacity>
-        <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>{title}</Text>
-        <View style={styles.iconBtn} />
-      </View>
+  const openInYouTube = () => {
+    Linking.openURL(`https://www.youtube.com/watch?v=${videoId}`).catch(() =>
+      Alert.alert("Couldn't open YouTube", 'Check your connection, then try again.'),
+    );
+  };
 
-      <View style={styles.player}>
-        <WebView
-          source={{ uri: embedUrl }}
-          onLoadStart={() => setLoading(true)}
-          onLoadEnd={() => setLoading(false)}
-          allowsFullscreenVideo
-          allowsInlineMediaPlayback
-          mediaPlaybackRequiresUserAction={false}
-          javaScriptEnabled
-          domStorageEnabled
+  return (
+    <ScreenWrapper>
+      <ScreenHeader title={title} onBack={() => navigation.goBack()} />
+      {failed ? (
+        <EmptyState
+          title="The video didn't load"
+          body="It plays from YouTube, so it needs an internet connection. Check yours, then try again."
+          action={{
+            label: 'Try again',
+            onPress: () => {
+              setLoading(true);
+              setFailed(isOffline());
+            },
+          }}
         />
-        {loading && (
-          <View style={[styles.center, { backgroundColor: colors.background }]}>
-            <ActivityIndicator size="large" color={colors.primary} />
+      ) : (
+        <>
+          <View style={[styles.player, { backgroundColor: colors.surfaceSecondary }]}>
+            {Platform.OS === 'web' ? (
+              createElement('iframe', {
+                src: embedUrl,
+                title,
+                allow: 'fullscreen; encrypted-media; picture-in-picture',
+                allowFullScreen: true,
+                onLoad: () => setLoading(false),
+                style: { width: '100%', height: '100%', border: 'none', display: 'block' },
+              })
+            ) : (
+              <WebView
+                source={{ uri: embedUrl }}
+                style={styles.video}
+                onLoadEnd={() => setLoading(false)}
+                onError={() => setFailed(true)}
+                allowsFullscreenVideo
+                allowsInlineMediaPlayback
+                mediaPlaybackRequiresUserAction={false}
+                javaScriptEnabled
+                domStorageEnabled
+              />
+            )}
+            {loading && (
+              <View style={[styles.loading, { backgroundColor: colors.surfaceSecondary }]}>
+                <ActivityIndicator color={colors.text} accessibilityLabel="Loading video" />
+              </View>
+            )}
           </View>
-        )}
-      </View>
-    </SafeAreaView>
+          <Button title="Open in YouTube" variant="secondary" onPress={openInYouTube} style={styles.open} />
+        </>
+      )}
+    </ScreenWrapper>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  bar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  title: { flex: 1, fontSize: 16, fontWeight: '700', textAlign: 'center', marginHorizontal: 8 },
-  iconBtn: { padding: 8, width: 40 },
-  player: { flex: 1 },
-  center: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  player: { width: '100%', aspectRatio: 16 / 9, borderRadius: RADIUS.control, overflow: 'hidden' },
+  video: { flex: 1, backgroundColor: 'transparent' },
+  loading: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  open: { marginTop: SPACE.lg },
 });

@@ -1,32 +1,40 @@
-import React, { useMemo, useRef } from 'react';
-import { View, TouchableOpacity, Image, StyleSheet } from 'react-native';
-import { Text } from '../../components/ui/Text';
-import { Alert } from '../../utils/alert';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import React, { useRef } from 'react';
+import { Image, StyleSheet, TouchableOpacity, View } from 'react-native';
+import Constants from 'expo-constants';
 import * as ImagePicker from 'expo-image-picker';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import ViewShot, { ViewShotRef } from 'react-native-view-shot';
-import { useTheme } from '../../theme/ThemeContext';
-import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
-import { Card } from '../../components/ui/Card';
+import { Choices } from '../../components/ui/Choices';
+import { ListRow } from '../../components/ui/ListRow';
 import { ProgressBar } from '../../components/ui/ProgressBar';
-import { useUserProfileStore } from '../../stores/userProfileStore';
-import { useAnalyticsStore } from '../../stores/analyticsStore';
+import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
+import { Section } from '../../components/ui/Section';
+import { Text } from '../../components/ui/Text';
+import { getLevelTitle } from '../../constants/milestones';
 import { useStreak } from '../../hooks/useStreak';
-import { useRewardsStore } from '../../stores/rewardsStore';
-import { getInitials } from '../../utils/helpers';
-import { getLevelTitle, MILESTONES } from '../../constants/milestones';
-import { shareImage, shareText } from '../../services/shareContent';
-import { resetAppData } from '../../utils/devReset';
 import { ProfileStackParamList } from '../../navigation/types';
-import { SECTION_HEADING } from '../../utils/typography';
+import { shareImage, shareText } from '../../services/shareContent';
+import { useAnalyticsStore } from '../../stores/analyticsStore';
+import { useUserProfileStore } from '../../stores/userProfileStore';
+import { highlighters } from '../../theme/colors';
+import { useTheme } from '../../theme/ThemeContext';
+import { SPACE, TYPE } from '../../theme/tokens';
+import { AccentPreset, AppearanceMode } from '../../types';
+import { Alert } from '../../utils/alert';
+import { formatStudyTime, getInitials } from '../../utils/helpers';
+import { HEADING, SCREEN_TITLE } from '../../utils/typography';
 
-type Props = {
-  navigation: NativeStackNavigationProp<ProfileStackParamList, 'ProfileMain'>;
-};
+type Props = NativeStackScreenProps<ProfileStackParamList, 'ProfileMain'>;
+
+const APPEARANCES: { value: AppearanceMode; label: string }[] = [
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+  { value: 'system', label: 'Match device' },
+];
 
 export function ProfileScreen({ navigation }: Props) {
-  const { colors } = useTheme();
+  const { colors, appearance, setAppearance, accentPreset, setAccentPreset } = useTheme();
   const shotRef = useRef<ViewShotRef>(null);
 
   const displayName = useUserProfileStore((s) => s.displayName);
@@ -34,313 +42,139 @@ export function ProfileScreen({ navigation }: Props) {
   const course = useUserProfileStore((s) => s.course);
   const avatarUri = useUserProfileStore((s) => s.avatarUri);
   const level = useUserProfileStore((s) => s.level);
-  const xp = useUserProfileStore((s) => s.xp);
-  const subjects = useUserProfileStore((s) => s.subjects);
-  const xpProgress = useUserProfileStore((s) => s.xpProgress);
-  const xpToNextLevel = useUserProfileStore((s) => s.xpToNextLevel);
+  const levelShare = useUserProfileStore((s) => s.xpProgress());
   const setAvatarUri = useUserProfileStore((s) => s.setAvatarUri);
-  const replayOnboarding = useUserProfileStore((s) => s.replayOnboarding);
+  const totalHours = useAnalyticsStore((s) => s.totalStudyHours);
+  const totalSessions = useAnalyticsStore((s) => s.totalPomodoros);
+  const { current: streak } = useStreak();
 
-  const totalStudyHours = useAnalyticsStore((s) => s.totalStudyHours);
-  const totalPomodoros = useAnalyticsStore((s) => s.totalPomodoros);
-  const { longest: longestStreak } = useStreak();
-  const unlockedMilestoneIds = useRewardsStore((s) => s.unlockedMilestoneIds);
-  const milestones = useMemo(
-    () =>
-      MILESTONES.map((m) => ({
-        ...m,
-        unlockedAt: unlockedMilestoneIds.includes(m.id) ? 'unlocked' : undefined,
-      })),
-    [unlockedMilestoneIds],
-  );
+  const about = [course, university].filter(Boolean).join(', ');
+  const focusTime = formatStudyTime(Math.round(totalHours * 60));
 
-  const pickAvatar = async () => {
+  const pickPhoto = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.8,
     });
-    if (!result.canceled && result.assets[0]) {
-      setAvatarUri(result.assets[0].uri);
-    }
+    if (!result.canceled && result.assets[0]) setAvatarUri(result.assets[0].uri);
   };
 
-  const confirmReplayOnboarding = () => {
-    Alert.alert(
-      'Show welcome screen',
-      'You will see the Nexara logo and onboarding again. Your saved data stays intact.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Continue', onPress: () => replayOnboarding() },
-      ],
-    );
-  };
-
-  const shareAchievements = async () => {
-    const message = `My Nexara progress — Level ${level} ${getLevelTitle(level)}! ${totalStudyHours}h studied · ${totalPomodoros} pomodoros · ${longestStreak}d streak`;
+  const shareProgress = async () => {
+    const message = `${focusTime} of focused study in ${totalSessions} sessions with Nexara.`;
     try {
-      const uri = await shotRef.current?.capture?.();
-      if (uri) {
-        await shareImage(uri, message, 'Share achievements');
-      } else {
-        await shareText(message, 'Share achievements');
-      }
+      const image = await shotRef.current?.capture?.().catch(() => undefined);
+      if (image) await shareImage(image, message, 'Share progress');
+      else await shareText(message, 'Share progress');
     } catch {
-      try {
-        await shareText(message, 'Share achievements');
-      } catch {
-        Alert.alert('Share failed', 'Could not open the share menu. Try again on your phone.');
-      }
+      Alert.alert("Couldn't share", "This device didn't open its share menu.");
     }
   };
-
-  const stats = [
-    { label: 'Study hours', value: `${totalStudyHours}h` },
-    { label: 'Pomodoros', value: String(totalPomodoros) },
-    { label: 'Longest streak', value: `${longestStreak}d` },
-    { label: 'Subjects', value: String(subjects.length) },
-  ];
-
-  const hasUniversity = university.trim().length > 0;
-  const hasSubjects = subjects.some((s) => s.name.trim().length > 0);
-  const showProfileCompletionBanner = !hasUniversity || !hasSubjects;
 
   return (
     <ScreenWrapper>
-      {showProfileCompletionBanner && (
-        <TouchableOpacity
-          accessibilityRole="button"
-          onPress={() => navigation.navigate('Settings')}
-          activeOpacity={0.7}
-          style={[
-            styles.completionBanner,
-            {
-              backgroundColor: colors.surface,
-              borderColor: colors.border,
-              borderLeftColor: colors.primary,
-            },
-          ]}
-        >
-          <Text style={[styles.completionBannerText, { color: colors.text }]}>
-            📚 Complete your profile — Add your college & subjects
-          </Text>
-          <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
-        </TouchableOpacity>
-      )}
-
-      <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => navigation.navigate('Settings')} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel="Settings">
-          <Ionicons name="settings-outline" size={24} color={colors.text} />
-        </TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Notification settings" onPress={() => navigation.navigate('Notifications')} style={styles.iconBtn}>
-          <Ionicons name="notifications-outline" size={24} color={colors.text} />
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.profileHeader}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Change profile photo" onPress={pickAvatar}>
+      <View style={styles.header}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Change profile photo" onPress={pickPhoto}>
           {avatarUri ? (
-            <Image source={{ uri: avatarUri }} style={styles.avatar} />
+            <Image source={{ uri: avatarUri }} style={styles.photo} />
           ) : (
-            <View style={[styles.avatar, styles.initials, { backgroundColor: colors.primary }]}>
-              <Text style={styles.initialsText}>{getInitials(displayName)}</Text>
+            <View style={[styles.photo, styles.noPhoto, { backgroundColor: colors.surfaceSecondary }]}>
+              {displayName ? (
+                <Text style={[styles.initials, { color: colors.text }]}>{getInitials(displayName)}</Text>
+              ) : (
+                <Ionicons name="camera-outline" size={24} color={colors.textSecondary} />
+              )}
             </View>
           )}
-          <View style={[styles.editBadge, { backgroundColor: colors.surface }]}>
-            <Ionicons name="camera" size={14} color={colors.text} />
-          </View>
         </TouchableOpacity>
-        <Text style={[styles.name, { color: colors.text }]}>{displayName}</Text>
-        {university ? <Text style={[styles.meta, { color: colors.textSecondary }]}>{university}</Text> : null}
-        {course ? <Text style={[styles.meta, { color: colors.textSecondary }]}>{course}</Text> : null}
-      </View>
-
-      <Card style={styles.levelCard}>
-        <View style={styles.levelRow}>
-          <View style={[styles.levelBadge, { backgroundColor: `${colors.primary}20` }]}>
-            <Text style={[styles.levelText, { color: colors.primary }]}>
-              Level {level} {getLevelTitle(level)}
-            </Text>
-          </View>
-          <Text style={[styles.xpText, { color: colors.textSecondary }]}>
-            {xp} / {xpToNextLevel()} XP
+        <View style={styles.who}>
+          <Text style={[styles.name, { color: colors.text }]} accessibilityRole="header" numberOfLines={2}>
+            {displayName || 'You'}
           </Text>
+          {about ? <Text style={[styles.about, { color: colors.textSecondary }]}>{about}</Text> : null}
         </View>
-        <ProgressBar progress={xpProgress()} color={colors.xp} height={10} />
-      </Card>
-
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>Milestones</Text>
-      <View style={styles.milestoneGrid}>
-        {milestones.map((m) => {
-          const unlocked = !!m.unlockedAt;
-          return (
-            <View
-              key={m.id}
-              style={[
-                styles.milestoneItem,
-                { backgroundColor: colors.surface, borderColor: colors.border, opacity: unlocked ? 1 : 0.45 },
-              ]}
-            >
-              <Text style={styles.milestoneIcon}>{unlocked ? m.icon : '🔒'}</Text>
-              <Text style={[styles.milestoneTitle, { color: colors.text }]} numberOfLines={2}>
-                {m.title}
-              </Text>
-            </View>
-          );
-        })}
       </View>
 
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>Stats</Text>
-      <View style={styles.statsGrid}>
-        {stats.map((s) => (
-          <View key={s.label} style={[styles.statItem, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <Text style={[styles.statValue, { color: colors.primary }]}>{s.value}</Text>
-            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{s.label}</Text>
-          </View>
-        ))}
-      </View>
+      <ProgressBar progress={levelShare} label={`Level ${level}, ${getLevelTitle(level).toLowerCase()}`} />
 
-      <TouchableOpacity
-        accessibilityRole="button"
-        style={[styles.replayBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}
-        onPress={confirmReplayOnboarding}
-      >
-        <Ionicons name="sparkles-outline" size={20} color={colors.primary} />
-        <Text style={[styles.replayText, { color: colors.primary }]}>Show welcome screen again</Text>
-      </TouchableOpacity>
+      <Section title="Settings">
+        <ListRow icon="person-outline" title="Your details" onPress={() => navigation.navigate('Details')} />
+        <ListRow icon="timer-outline" title="Focus and daily goal" onPress={() => navigation.navigate('FocusSettings')} />
+        <ListRow icon="notifications-outline" title="Reminders" onPress={() => navigation.navigate('Notifications')} />
+        <ListRow icon="lock-closed-outline" title="Data and privacy" onPress={() => navigation.navigate('Data')} />
+      </Section>
 
-      <TouchableOpacity
-        accessibilityRole="button"
-        style={[styles.shareBtn, { backgroundColor: colors.primary }]}
-        onPress={shareAchievements}
-      >
-        <Ionicons name="share-outline" size={20} color="#FFF" />
-        <Text style={styles.shareText}>Share achievements</Text>
-      </TouchableOpacity>
-
-      <ViewShot ref={shotRef} options={{ format: 'png', quality: 1 }} style={styles.hiddenShot}>
-        <View style={[styles.shotContent, { backgroundColor: colors.primary }]}>
-          <Text style={styles.shotTitle}>Nexara</Text>
-          <Text style={styles.shotLevel}>Level {level} {getLevelTitle(level)}</Text>
-          <Text style={styles.shotStats}>
-            {totalStudyHours}h studied · {totalPomodoros} pomodoros · {longestStreak}d streak
-          </Text>
-        </View>
-      </ViewShot>
-
-      {__DEV__ && (
-        <TouchableOpacity
-          accessibilityRole="button"
-          onPress={() => {
-            Alert.alert(
-              'Reset app data?',
-              'This clears all local data and restarts onboarding. Dev only — this will not appear in production.',
-              [
-                { text: 'Cancel', style: 'cancel' },
-                { text: 'Reset', style: 'destructive', onPress: resetAppData },
-              ],
+      <Section title="Appearance">
+        <Choices label="Appearance" options={APPEARANCES} value={appearance} onChange={setAppearance} />
+        <Text style={[styles.label, { color: colors.text }]}>Highlighter</Text>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Highlighter colour" style={styles.swatches}>
+          {(Object.keys(highlighters) as AccentPreset[]).map((key) => {
+            const { name, color } = highlighters[key];
+            const selected = key === accentPreset;
+            return (
+              <TouchableOpacity
+                key={key}
+                accessibilityRole="radio"
+                aria-checked={selected}
+                accessibilityLabel={name}
+                onPress={() => setAccentPreset(key)}
+                style={[styles.swatch, { backgroundColor: color, borderColor: selected ? colors.text : 'transparent' }]}
+              >
+                {selected && <Ionicons name="checkmark" size={20} color={colors.onHighlight} />}
+              </TouchableOpacity>
             );
-          }}
-          style={{
-            marginTop: 32,
-            marginHorizontal: 16,
-            padding: 14,
-            borderRadius: 12,
-            borderWidth: 1,
-            borderColor: '#EF4444',
-            backgroundColor: 'rgba(239,68,68,0.1)',
-            alignItems: 'center',
-          }}
-        >
-          <Text style={{ color: '#EF4444', fontWeight: '600', fontSize: 14 }}>
-            🔧 Reset app data (dev only)
-          </Text>
-        </TouchableOpacity>
+          })}
+        </View>
+      </Section>
+
+      {totalSessions > 0 && (
+        <Section title="Share">
+          <ListRow
+            icon="share-outline"
+            title="Share your progress"
+            subtitle="A picture with your focus time and streak"
+            onPress={shareProgress}
+          />
+        </Section>
+      )}
+
+      <Text style={[styles.version, { color: colors.textMuted }]}>
+        Nexara {Constants.expoConfig?.version ?? ''}
+      </Text>
+
+      {totalSessions > 0 && (
+        <ViewShot ref={shotRef} options={{ format: 'png', quality: 1 }} style={styles.hiddenShot}>
+          <View aria-hidden style={[styles.shot, { backgroundColor: colors.background }]}>
+            <View style={{ backgroundColor: colors.highlight }}>
+              <Text style={[styles.shotTotal, { color: colors.onHighlight }]}>{focusTime}</Text>
+            </View>
+            <Text style={[styles.shotLine, { color: colors.text }]}>
+              of focused study{streak > 1 ? `, ${streak} days in a row` : ''}
+            </Text>
+            <Text style={[styles.shotName, { color: colors.textSecondary }]}>Nexara</Text>
+          </View>
+        </ViewShot>
       )}
     </ScreenWrapper>
   );
 }
 
 const styles = StyleSheet.create({
-  completionBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderLeftWidth: 4,
-    paddingVertical: 14,
-    paddingHorizontal: 14,
-    marginBottom: 16,
-    gap: 8,
-  },
-  completionBannerText: { flex: 1, fontSize: 14, fontWeight: '500', lineHeight: 20 },
-  topBar: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginBottom: 8, marginTop: -8 },
-  iconBtn: { padding: 8 },
-  profileHeader: { alignItems: 'center', marginBottom: 24 },
-  avatar: { width: 96, height: 96, borderRadius: 48 },
-  initials: { alignItems: 'center', justifyContent: 'center' },
-  initialsText: { color: '#FFF', fontSize: 32, fontWeight: '700' },
-  editBadge: {
-    position: 'absolute', bottom: 0, right: 0,
-    width: 28, height: 28, borderRadius: 14,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  name: { fontSize: 24, fontWeight: '700', marginTop: 12 },
-  meta: { fontSize: 14, marginTop: 2 },
-  levelCard: { marginBottom: 24 },
-  levelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  levelBadge: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 },
-  levelText: { fontSize: 14, fontWeight: '700' },
-  xpText: { fontSize: 13 },
-  sectionTitle: { fontSize: 18, fontWeight: '700', marginBottom: 12, ...SECTION_HEADING },
-  milestoneGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 24 },
-  milestoneItem: {
-    width: '22%',
-    minWidth: 72,
-    aspectRatio: 1,
-    borderRadius: 12,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 6,
-  },
-  milestoneIcon: { fontSize: 24, marginBottom: 4 },
-  milestoneTitle: { fontSize: 9, textAlign: 'center', fontWeight: '600' },
-  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 24 },
-  statItem: {
-    width: '47%',
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: 16,
-    alignItems: 'center',
-  },
-  statValue: { fontSize: 22, fontWeight: '800' },
-  statLabel: { fontSize: 12, marginTop: 4 },
-  replayBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    padding: 14,
-    borderRadius: 12,
-    borderWidth: 1,
-    marginBottom: 12,
-  },
-  replayText: { fontSize: 15, fontWeight: '600' },
-  shareBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 20,
-  },
-  shareText: { color: '#FFF', fontSize: 16, fontWeight: '600' },
-  hiddenShot: { position: 'absolute', opacity: 0, width: 320, pointerEvents: 'none' },
-  shotContent: { padding: 32, alignItems: 'center', width: 320 },
-  shotTitle: { color: '#FFF', fontSize: 28, fontWeight: '800' },
-  shotLevel: { color: '#FFF', fontSize: 20, fontWeight: '600', marginTop: 8 },
-  shotStats: { color: 'rgba(255,255,255,0.85)', fontSize: 14, marginTop: 12, textAlign: 'center' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: SPACE.lg, marginBottom: SPACE.gutter },
+  photo: { width: 72, height: 72, borderRadius: 36 },
+  noPhoto: { alignItems: 'center', justifyContent: 'center' },
+  initials: { fontSize: 24, ...HEADING },
+  who: { flex: 1 },
+  name: { fontSize: TYPE.screen, lineHeight: 36, ...SCREEN_TITLE },
+  about: { fontSize: TYPE.body, lineHeight: 21 },
+  label: { fontSize: TYPE.body, fontWeight: '600', marginTop: SPACE.gutter, marginBottom: SPACE.sm },
+  swatches: { flexDirection: 'row', gap: SPACE.sm },
+  swatch: { flex: 1, height: 48, borderRadius: 6, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  version: { fontSize: TYPE.caption, marginTop: SPACE.xl },
+  hiddenShot: { position: 'absolute', left: -2000, top: 0 },
+  shot: { width: 360, paddingVertical: 48 },
+  shotTotal: { fontSize: 64, lineHeight: 80, paddingLeft: 32, ...HEADING },
+  shotLine: { fontSize: 18, paddingHorizontal: 32, marginTop: SPACE.md },
+  shotName: { fontSize: 15, paddingHorizontal: 32, marginTop: 40 },
 });

@@ -6,21 +6,25 @@ import { ProfileStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<ProfileStackParamList>();
 
+const DetailsScreen = lazyNamedScreen(() => require('../screens/Profile/DetailsScreen'), 'DetailsScreen');
+const FocusSettingsScreen = lazyNamedScreen(
+  () => require('../screens/Profile/FocusSettingsScreen'),
+  'FocusSettingsScreen',
+);
 const NotificationsScreen = lazyNamedScreen(
   () => require('../screens/Profile/NotificationsScreen'),
   'NotificationsScreen',
 );
-const SettingsScreen = lazyNamedScreen(
-  () => require('../screens/Profile/SettingsScreen'),
-  'SettingsScreen',
-);
+const DataScreen = lazyNamedScreen(() => require('../screens/Profile/DataScreen'), 'DataScreen');
 
 export function ProfileStackNavigator() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="ProfileMain" component={ProfileScreen} />
+      <Stack.Screen name="Details" component={DetailsScreen} />
+      <Stack.Screen name="FocusSettings" component={FocusSettingsScreen} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
-      <Stack.Screen name="Settings" component={SettingsScreen} />
+      <Stack.Screen name="Data" component={DataScreen} />
     </Stack.Navigator>
   );
 }

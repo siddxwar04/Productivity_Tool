@@ -25,11 +25,6 @@ import {
   computeFlashcardLevel,
   computeSessionStats,
 } from '../services/flashcards/flashcardStats';
-import {
-  FlashcardGeneratorInput,
-  GeneratedFlashcardDraft,
-  getFlashcardGenerator,
-} from '../services/flashcards/flashcardGenerator';
 
 const DEFAULT_GAMIFICATION: FlashcardGamification = {
   xp: 0,
@@ -41,17 +36,6 @@ const DEFAULT_GAMIFICATION: FlashcardGamification = {
   lifetimeCardsReviewed: 0,
   lifetimeCorrect: 0,
 };
-
-const seedDecks: FlashcardDeck[] = [
-  { id: 'deck1', name: 'Biology Terms', color: '#10B981', categoryIcon: '🧬' },
-  { id: 'deck2', name: 'Spanish Vocab', color: '#6366F1', categoryIcon: '🗣️' },
-];
-
-const seedCards: Flashcard[] = [
-  { id: 'c1', deckId: 'deck1', front: 'Mitochondria', back: 'Powerhouse of the cell', ease: 2.5, repetitions: 0, interval: 0 },
-  { id: 'c2', deckId: 'deck1', front: 'Photosynthesis', back: 'Converts light to energy', ease: 2.5, repetitions: 0, interval: 0 },
-  { id: 'c3', deckId: 'deck2', front: 'Hello', back: 'Hola', ease: 2.5, repetitions: 0, interval: 0 },
-];
 
 function updateDailyStreak(gamification: FlashcardGamification): FlashcardGamification {
   const today = todayKey();
@@ -106,8 +90,7 @@ interface FlashcardsState {
   gamification: FlashcardGamification;
   addDeck: (d: Omit<FlashcardDeck, 'id'>) => string;
   addCard: (c: Omit<Flashcard, 'id' | 'ease'>) => void;
-  addGeneratedCards: (deckId: string, drafts: GeneratedFlashcardDraft[]) => number;
-  generateCardsForDeck: (input: FlashcardGeneratorInput) => Promise<number>;
+  deleteCard: (id: string) => void;
   deleteDeck: (id: string) => void;
   getDeckCards: (deckId: string) => Flashcard[];
   getDueCards: (deckId: string) => Flashcard[];
@@ -124,14 +107,14 @@ interface FlashcardsState {
 export const useFlashcardsStore = create<FlashcardsState>()(
   persist(
     (set, get) => ({
-      decks: seedDecks,
-      cards: seedCards,
+      decks: [],
+      cards: [],
       gamification: DEFAULT_GAMIFICATION,
 
       addDeck: (d) => {
         const id = generateId();
         set((s) => ({
-          decks: [...s.decks, { categoryIcon: '📚', ...d, id }],
+          decks: [...s.decks, { ...d, id }],
         }));
         return id;
       },
@@ -151,24 +134,7 @@ export const useFlashcardsStore = create<FlashcardsState>()(
           ],
         })),
 
-      addGeneratedCards: (deckId, drafts) => {
-        const created = drafts.map((draft) => ({
-          ...draft,
-          deckId,
-          id: generateId(),
-          ease: 2.5,
-          repetitions: 0,
-          interval: 0,
-          mastered: false,
-        }));
-        set((s) => ({ cards: [...s.cards, ...created] }));
-        return created.length;
-      },
-
-      generateCardsForDeck: async (input) => {
-        const result = await getFlashcardGenerator().generate(input);
-        return get().addGeneratedCards(input.deckId, result.cards);
-      },
+      deleteCard: (id) => set((s) => ({ cards: s.cards.filter((c) => c.id !== id) })),
 
       deleteDeck: (id) =>
         set((s) => ({
@@ -249,7 +215,7 @@ export const useFlashcardsStore = create<FlashcardsState>()(
       },
 
       resetFlashcards: () =>
-        set({ decks: seedDecks, cards: seedCards, gamification: DEFAULT_GAMIFICATION }),
+        set({ decks: [], cards: [], gamification: DEFAULT_GAMIFICATION }),
     }),
     { name: 'nexara-flashcards', storage: createJSONStorage(() => AsyncStorage) },
   ),

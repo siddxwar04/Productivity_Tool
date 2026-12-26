@@ -1,4 +1,4 @@
-﻿import { Platform, Share } from 'react-native';
+import { Platform, Share } from 'react-native';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
 
@@ -16,17 +16,17 @@ async function shareOnWeb(message: string, imageUri?: string) {
     try {
       if (imageUri?.startsWith('data:')) {
         const blob = await fetch(imageUri).then((r) => r.blob());
-        const file = new File([blob], 'nexara-achievements.png', { type: 'image/png' });
+        const file = new File([blob], 'nexara-progress.png', { type: 'image/png' });
         if (!navigator.canShare || navigator.canShare({ files: [file] })) {
           await navigator.share({
             files: [file],
             text: message,
-            title: 'Nexara achievements',
+            title: 'My study progress',
           });
           return;
         }
       }
-      await navigator.share({ text: message, title: 'Nexara achievements' });
+      await navigator.share({ text: message, title: 'My study progress' });
       return;
     } catch (err) {
       if ((err as Error).name === 'AbortError') return;

@@ -1,19 +1,20 @@
-import React, { useState, useEffect } from 'react';
-import { View, StyleSheet } from 'react-native';
-import { Text } from '../../components/ui/Text';
+import React, { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTheme } from '../../theme/ThemeContext';
-import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
-import { ScreenHeader } from '../../components/ui/ScreenHeader';
+import { SPACE, TYPE } from '../../theme/tokens';
 import { Button } from '../../components/ui/Button';
+import { HighlightText } from '../../components/ui/HighlightText';
 import { MeditationFigure } from '../../components/ui/MeditationFigure';
+import { ScreenHeader } from '../../components/ui/ScreenHeader';
+import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
+import { Text } from '../../components/ui/Text';
 import { useCountdown } from '../../hooks/useCountdown';
 import { formatClock } from '../../services/focus/focusTimer';
 import { useSettingsStore } from '../../stores/settingsStore';
-import { WellnessStackParamList } from '../../navigation/types';
-import { SCREEN_TITLE } from '../../utils/typography';
+import { ProgressStackParamList } from '../../navigation/types';
 
-type Props = NativeStackScreenProps<WellnessStackParamList, 'Breaks'>;
+type Props = NativeStackScreenProps<ProgressStackParamList, 'Breaks'>;
 
 export function BreaksScreen({ navigation }: Props) {
   const { colors } = useTheme();
@@ -21,6 +22,7 @@ export function BreaksScreen({ navigation }: Props) {
   const fullMs = shortBreak * 60_000;
   const [pausedMs, setPausedMs] = useState<number | null>(null);
   const [endsAt, setEndsAt] = useState<number | null>(null);
+  const [finished, setFinished] = useState(false);
   const running = endsAt !== null;
   const counting = useCountdown(endsAt);
   const leftMs = running ? counting : (pausedMs ?? fullMs);
@@ -29,10 +31,12 @@ export function BreaksScreen({ navigation }: Props) {
     if (running && leftMs === 0) {
       setEndsAt(null);
       setPausedMs(null);
+      setFinished(true);
     }
   }, [running, leftMs]);
 
   const toggle = () => {
+    setFinished(false);
     if (running) {
       setPausedMs(leftMs);
       setEndsAt(null);
@@ -41,24 +45,42 @@ export function BreaksScreen({ navigation }: Props) {
     }
   };
 
+  let status = `${shortBreak} minute break`;
+  if (finished) status = 'Break over. Start another, or go back when you are ready.';
+  else if (endsAt !== null) {
+    status = `Ends at ${new Date(endsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+  } else if (pausedMs !== null) status = 'Paused';
+
+  const clock = formatClock(leftMs);
+
   return (
-    <ScreenWrapper scroll={false}>
-      <ScreenHeader title="Wellness break" onBack={() => navigation.goBack()} />
-      <View style={styles.center}>
-        <MeditationFigure />
-        <Text style={[styles.title, { color: colors.text }]}>Take a break</Text>
-        <Text style={[styles.timer, { color: colors.success }]}>{formatClock(leftMs)}</Text>
-        <Text style={[styles.tip, { color: colors.textSecondary }]}>Stand up, stretch, hydrate, and rest your eyes.</Text>
-        <Button title={running ? 'Pause' : 'Start break timer'} onPress={toggle} style={styles.btn} />
+    <ScreenWrapper style={styles.screen}>
+      <ScreenHeader
+        title="Take a break"
+        subtitle="Stand up, stretch, drink some water and rest your eyes."
+        onBack={() => navigation.goBack()}
+      />
+      <HighlightText progress={1 - leftMs / fullMs} label={`${clock} left of your break`} style={styles.clock}>
+        {clock}
+      </HighlightText>
+      <Text style={[styles.status, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
+        {status}
+      </Text>
+      <View style={styles.breathe}>
+        <MeditationFigure active={running} />
+        <Text style={[styles.hint, { color: colors.textSecondary }]}>
+          Breathe in as the circle grows, out as it shrinks.
+        </Text>
       </View>
+      <Button title={running ? 'Pause' : pausedMs !== null ? 'Resume' : 'Start break'} onPress={toggle} />
     </ScreenWrapper>
   );
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 24, fontWeight: '700', ...SCREEN_TITLE },
-  timer: { fontSize: 56, fontWeight: '200', marginVertical: 20 },
-  tip: { fontSize: 15, textAlign: 'center', paddingHorizontal: 32, marginBottom: 32 },
-  btn: { minWidth: 200 },
+  screen: { flexGrow: 1 },
+  clock: { fontSize: 88, lineHeight: 100 },
+  status: { fontSize: TYPE.body, lineHeight: 21, marginTop: SPACE.sm },
+  breathe: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: SPACE.xl },
+  hint: { fontSize: TYPE.body, textAlign: 'center', marginTop: SPACE.lg },
 });

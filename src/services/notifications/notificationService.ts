@@ -82,10 +82,6 @@ export async function setupNotificationChannels(): Promise<void> {
           name: 'Deadlines',
           importance: Notifications.AndroidImportance.HIGH,
         }),
-        Notifications.setNotificationChannelAsync(NOTIFICATION_CHANNELS.SOCIAL, {
-          name: 'Social',
-          importance: Notifications.AndroidImportance.DEFAULT,
-        }),
       ]),
       DEFAULT_TIMEOUT_MS,
       'setNotificationChannelAsync',
@@ -136,8 +132,8 @@ async function scheduleDeadlineNotifications(): Promise<void> {
       await Notifications.scheduleNotificationAsync({
         identifier: id,
         content: {
-          title: `Deadline in ${offset.label}`,
-          body: `"${deadline.title}" is due soon!`,
+          title: deadline.title,
+          body: `Due in ${offset.label}`,
           sound: true,
         },
         trigger: {
@@ -203,8 +199,8 @@ async function rescheduleAllNotificationsInternal(): Promise<void> {
   if (settings.habitDailyReminder.enabled) {
     await scheduleDailyNotification(
       NOTIFICATION_IDS.HABIT_DAILY,
-      'Daily habits',
-      'Time to check off your study habits!',
+      'Habits',
+      'Highlight the ones you did today.',
       settings.habitDailyReminder.time,
       NOTIFICATION_CHANNELS.REMINDERS,
     );
@@ -214,7 +210,7 @@ async function rescheduleAllNotificationsInternal(): Promise<void> {
     await scheduleDailyNotification(
       NOTIFICATION_IDS.MOOD_CHECKIN,
       'Mood check-in',
-      'How are you feeling today? Log your mood.',
+      'How was today?',
       settings.moodCheckIn.time,
       NOTIFICATION_CHANNELS.REMINDERS,
     );
@@ -224,7 +220,7 @@ async function rescheduleAllNotificationsInternal(): Promise<void> {
     await scheduleDailyNotification(
       NOTIFICATION_IDS.SLEEP_LOG,
       'Sleep log',
-      'Log last night\'s sleep to track your wellness.',
+      'How long did you sleep last night?',
       settings.sleepLogReminder.time,
       NOTIFICATION_CHANNELS.REMINDERS,
     );
@@ -234,7 +230,7 @@ async function rescheduleAllNotificationsInternal(): Promise<void> {
     await scheduleDailyNotification(
       NOTIFICATION_IDS.FLASHCARD_REVIEW,
       'Flashcard review',
-      'Your flashcards are ready for review!',
+      'A few minutes now keeps them fresh.',
       settings.flashcardReview.time,
       NOTIFICATION_CHANNELS.REMINDERS,
     );

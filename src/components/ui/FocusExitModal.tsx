@@ -23,21 +23,19 @@ export function FocusExitModal() {
     >
       <View style={[styles.overlay, { backgroundColor: colors.overlay }]}>
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Text style={styles.emoji}>💪</Text>
-          <Text style={[styles.title, { color: colors.text }]}>Stay Focused</Text>
+          <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">End this session?</Text>
           <Text style={[styles.message, { color: colors.textSecondary }]}>
-            You are in the middle of {sessionLabel.toLowerCase()}. Leaving now will break your flow.
+            {sessionLabel}: the time so far won't be counted if you stop now.
           </Text>
           <View style={styles.actions}>
-            <Button title="Keep Focusing" onPress={keepFocusing} style={styles.btn} />
+            <Button title="Keep going" onPress={keepFocusing} />
             <Button
-              title="End Session"
+              title="End session"
               onPress={() => {
                 void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 confirmEndSession();
               }}
-              variant="secondary"
-              style={styles.btn}
+              variant="ghost"
             />
           </View>
         </View>
@@ -56,14 +54,11 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 360,
-    borderRadius: 16,
+    borderRadius: 14,
     borderWidth: 1,
     padding: 24,
-    alignItems: 'center',
   },
-  emoji: { fontSize: 40, marginBottom: 12 },
-  title: { fontSize: 22, fontWeight: '800', marginBottom: 8, ...HEADING },
-  message: { fontSize: 15, lineHeight: 22, textAlign: 'center', marginBottom: 20 },
-  actions: { width: '100%', gap: 10 },
-  btn: { width: '100%' },
+  title: { fontSize: 22, marginBottom: 8, ...HEADING },
+  message: { fontSize: 15, lineHeight: 22, marginBottom: 20 },
+  actions: { gap: 4 },
 });

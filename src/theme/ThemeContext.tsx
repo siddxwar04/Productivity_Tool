@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { Appearance, ColorSchemeName } from 'react-native';
 import { AccentPreset, AppearanceMode } from '../types';
-import { accentPresets, darkColors, lightColors, ThemeColors } from './colors';
+import { darkColors, highlighters, lightColors, ThemeColors } from './colors';
 import { useSettingsStore } from '../stores/settingsStore';
 
 interface ThemeContextValue {
@@ -11,7 +11,6 @@ interface ThemeContextValue {
   setAppearance: (mode: AppearanceMode) => void;
   accentPreset: AccentPreset;
   setAccentPreset: (preset: AccentPreset) => void;
-  accentGradient: readonly [string, string];
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -40,19 +39,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const isDark = resolveIsDark(appearance, systemScheme);
 
   const value = useMemo(() => {
-    const baseColors = isDark ? darkColors : lightColors;
-    // Persisted settings may hold a preset this version doesn't know.
-    const preset = accentPresets[accentPreset] ?? accentPresets.cosmic;
-    const primary = isDark ? preset.primaryDark : preset.primary;
-    const shadowOpacity = isDark ? 0.3 : 0.15;
-    const colors: ThemeColors = {
-      ...baseColors,
-      primary,
-      primaryLight: preset.primaryLight,
-      accent: preset.accent,
-      xp: primary,
-      cardShadow: `rgba(${preset.shadowRgb}, ${shadowOpacity})`,
-    };
+    // Persisted settings may hold a highlighter this version doesn't know.
+    const highlight = (highlighters[accentPreset] ?? highlighters.cosmic).color;
+    const colors: ThemeColors = { ...(isDark ? darkColors : lightColors), highlight };
     return {
       colors,
       isDark,
@@ -60,7 +49,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       setAppearance,
       accentPreset,
       setAccentPreset,
-      accentGradient: preset.gradient,
     };
   }, [isDark, appearance, accentPreset, setAppearance, setAccentPreset]);
 

@@ -1,61 +1,61 @@
-import React, { memo } from 'react';
-import { View, Image, TouchableOpacity, StyleSheet } from 'react-native';
-import { Text } from './Text';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import React, { memo, useState } from 'react';
+import { Image, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { isBuiltIn } from '../../data/fallbackArticles';
 import { useTheme } from '../../theme/ThemeContext';
+import { RADIUS, SPACE, TYPE } from '../../theme/tokens';
 import { Article } from '../../types/article';
+import { Text } from './Text';
 
 interface ArticleCardProps {
   article: Article;
   onPress: (article: Article) => void;
 }
 
-function timeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const h = Math.floor(diff / 3600000);
-  if (h < 1) return 'Just now';
-  if (h < 24) return `${h}h ago`;
-  const d = Math.floor(h / 24);
-  return `${d}d ago`;
+function publishedLabel(iso: string): string {
+  const hours = Math.floor((Date.now() - new Date(iso).getTime()) / 3600000);
+  if (hours < 1) return 'Just now';
+  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24 * 7) return `${Math.floor(hours / 24)}d ago`;
+  return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function byline(article: Article): string {
+  return isBuiltIn(article) ? article.source : `${article.source} · ${publishedLabel(article.publishedAt)}`;
 }
 
 function ArticleCardComponent({ article, onPress }: ArticleCardProps) {
   const { colors } = useTheme();
+  const [imageFailed, setImageFailed] = useState(false);
+  const showImage = article.imageUrl && !imageFailed;
 
   return (
     <TouchableOpacity
       accessibilityRole="button"
-      style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+      style={[styles.row, { borderBottomColor: colors.border }]}
       onPress={() => onPress(article)}
-      activeOpacity={0.85}
+      activeOpacity={0.6}
     >
-      {article.imageUrl ? (
-        <Image source={{ uri: article.imageUrl }} style={styles.image} resizeMode="cover" />
-      ) : (
-        <View style={[styles.imagePlaceholder, { backgroundColor: colors.surfaceSecondary }]}>
-          <Ionicons name="newspaper-outline" size={28} color={colors.textMuted} />
-        </View>
-      )}
-      <View style={styles.body}>
-        <View style={styles.metaRow}>
-          <Text style={[styles.source, { color: colors.primary }]} numberOfLines={1}>
-            {article.source}
-          </Text>
-          <Text style={[styles.time, { color: colors.textMuted }]}>{timeAgo(article.publishedAt)}</Text>
-        </View>
+      <View style={styles.text}>
         <Text style={[styles.title, { color: colors.text }]} numberOfLines={3}>
           {article.title}
         </Text>
         {!!article.description && (
-          <Text style={[styles.description, { color: colors.textSecondary }]} numberOfLines={2}>
+          <Text style={[styles.detail, { color: colors.textSecondary }]} numberOfLines={2}>
             {article.description}
           </Text>
         )}
-        <View style={styles.readRow}>
-          <Text style={[styles.readText, { color: colors.primary }]}>Read article</Text>
-          <Ionicons name="arrow-forward" size={14} color={colors.primary} />
-        </View>
+        <Text style={[styles.detail, { color: colors.textMuted }]} numberOfLines={1}>
+          {byline(article)}
+        </Text>
       </View>
+      {showImage && (
+        <Image
+          source={{ uri: article.imageUrl! }}
+          onError={() => setImageFailed(true)}
+          style={[styles.image, { backgroundColor: colors.surfaceSecondary }]}
+          resizeMode="cover"
+        />
+      )}
     </TouchableOpacity>
   );
 }
@@ -63,25 +63,9 @@ function ArticleCardComponent({ article, onPress }: ArticleCardProps) {
 export const ArticleCard = memo(ArticleCardComponent);
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: 14,
-    borderWidth: 1,
-    marginBottom: 12,
-    overflow: 'hidden',
-  },
-  image: { width: '100%', height: 140 },
-  imagePlaceholder: {
-    width: '100%',
-    height: 120,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  body: { padding: 14 },
-  metaRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginBottom: 6 },
-  source: { flex: 1, fontSize: 12, fontWeight: '700' },
-  time: { fontSize: 12 },
-  title: { fontSize: 16, fontWeight: '700', lineHeight: 22 },
-  description: { fontSize: 13, lineHeight: 19, marginTop: 6 },
-  readRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 10 },
-  readText: { fontSize: 13, fontWeight: '600' },
+  row: { flexDirection: 'row', gap: SPACE.lg, paddingVertical: SPACE.lg, borderBottomWidth: 1 },
+  text: { flex: 1, gap: SPACE.xs },
+  title: { fontSize: TYPE.body, lineHeight: 21, fontWeight: '600' },
+  detail: { fontSize: TYPE.caption, lineHeight: 18 },
+  image: { width: 72, height: 72, borderRadius: RADIUS.control },
 });

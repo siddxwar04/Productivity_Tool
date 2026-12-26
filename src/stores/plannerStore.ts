@@ -1,9 +1,10 @@
-﻿import { create } from 'zustand';
+import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PlannerBlock } from '../types';
 import { generateId } from '../utils/helpers';
-import { findConflicts } from '../services/planner/plannerUtils';
+import { dateKey } from '../utils/dates';
+import { findConflicts, isBlockDone } from '../services/planner/plannerUtils';
 
 interface PlannerState {
   blocks: PlannerBlock[];
@@ -83,6 +84,7 @@ export const usePlannerStore = create<PlannerState>()(
             startHour: Math.floor(startMinutes / 60),
             startMinute: startMinutes % 60,
             completed: false,
+            completedOn: undefined,
           });
           if (newId) {
             return newId;
@@ -100,7 +102,11 @@ export const usePlannerStore = create<PlannerState>()(
       toggleBlockComplete: (id) =>
         set((s) => ({
           blocks: s.blocks.map((b) =>
-            b.id === id ? { ...b, completed: !b.completed } : b,
+            b.id !== id
+              ? b
+              : isBlockDone(b)
+                ? { ...b, completed: false, completedOn: undefined }
+                : { ...b, completed: true, completedOn: dateKey() },
           ),
         })),
 

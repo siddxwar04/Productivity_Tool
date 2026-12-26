@@ -1,4 +1,4 @@
-﻿import { Platform } from 'react-native';
+import { Platform } from 'react-native';
 import { XMLParser } from 'fast-xml-parser';
 import { Article, ArticleCategory, FeedSource } from '../types/article';
 
@@ -17,15 +17,14 @@ const parser = new XMLParser({
 export const FEED_SOURCES: FeedSource[] = [
   { name: 'Cal Newport', url: 'https://calnewport.com/blog/feed/', category: 'studytips' },
   { name: 'Oxford Learning', url: 'https://www.oxfordlearning.com/feed/', category: 'studytips' },
-  { name: 'Exam Study Expert', url: 'https://www.examstudyexpert.com/feed/', category: 'studytips' },
+  { name: 'Exam Study Expert', url: 'https://www.examstudyexpert.com/feed/', category: 'examprep' },
 
   { name: 'Lifehack', url: 'https://lifehack.org/feed', category: 'productivity' },
   { name: 'James Clear', url: 'https://jamesclear.com/feed', category: 'productivity' },
   { name: 'Zapier Blog', url: 'https://zapier.com/blog/feed/', category: 'productivity' },
 
-  { name: 'MIT News', url: 'https://news.mit.edu/rss/feed', category: 'examprep' },
-  { name: 'Science Daily', url: 'https://www.sciencedaily.com/rss/all.xml', category: 'examprep' },
-  { name: 'Khan Academy Blog', url: 'https://blog.khanacademy.org/feed/', category: 'examprep' },
+  { name: 'Khan Academy Blog', url: 'https://blog.khanacademy.org/feed/', category: 'studytips' },
+  { name: 'Todoist Blog', url: 'https://todoist.com/inspiration/feed', category: 'productivity' },
 
   { name: 'Farnam Street', url: 'https://fs.blog/feed/', category: 'timemanagement' },
   { name: 'Asian Efficiency', url: 'https://www.asianefficiency.com/feed/', category: 'timemanagement' },
@@ -34,10 +33,6 @@ export const FEED_SOURCES: FeedSource[] = [
   { name: 'Psyche Magazine', url: 'https://psyche.co/feed', category: 'wellness' },
   { name: 'Mindful', url: 'https://www.mindful.org/feed/', category: 'wellness' },
   { name: 'Psychology Today', url: 'https://www.psychologytoday.com/intl/node/feed/rss.xml', category: 'wellness' },
-
-  { name: 'Aeon', url: 'https://aeon.co/feed.rss', category: 'notetaking' },
-  { name: 'Hacker News Best', url: 'https://hnrss.org/best', category: 'notetaking' },
-  { name: 'Todoist Blog', url: 'https://todoist.com/inspiration/feed', category: 'notetaking' },
 ];
 
 interface RawRssItem {

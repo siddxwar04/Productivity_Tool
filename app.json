@@ -16,9 +16,8 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#6366F1",
+        "backgroundColor": "#F7F9FB",
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
@@ -30,17 +29,30 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/icon.png",
-          "color": "#6366F1"
+          "icon": "./assets/notification-icon.png",
+          "color": "#14213D"
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow Nexara to access your photos for your profile avatar."
+          "photosPermission": "Nexara uses the photos you choose for your profile picture and saved resources."
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F7F9FB",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "dark": {
+            "backgroundColor": "#111A2E",
+            "image": "./assets/splash-icon-dark.png"
+          }
+        }
+      ]
     ]
   }
 }

@@ -1,188 +1,173 @@
-import React, { useRef, useState, createElement } from 'react';
-import {
-  View,
-  ActivityIndicator,
-  TouchableOpacity,
-  Linking,
-  StyleSheet,
-  Share,
-  Platform,
-} from 'react-native';
-import { Text } from '../../components/ui/Text';
+import React, { useRef, useState } from 'react';
+import { ActivityIndicator, Linking, Platform, Share, StyleSheet, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useTheme } from '../../theme/ThemeContext';
+import { Button } from '../../components/ui/Button';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { IconButton } from '../../components/ui/IconButton';
+import { ProgressBar } from '../../components/ui/ProgressBar';
+import { Text } from '../../components/ui/Text';
 import { StudyStackParamList } from '../../navigation/types';
+import { useTheme } from '../../theme/ThemeContext';
+import { SPACE, TYPE } from '../../theme/tokens';
 import { isValidArticleUrl, normalizeArticleUrl } from '../../utils/articleUrl';
 
 type Props = NativeStackScreenProps<StudyStackParamList, 'ArticleViewer'>;
 
-type NativeWebViewRef = {
-  reload: () => void;
-};
-
 type NativeWebViewProps = {
-  ref?: React.Ref<NativeWebViewRef>;
+  ref?: React.Ref<{ reload: () => void }>;
   source: { uri: string };
   onLoadProgress: (event: { nativeEvent: { progress: number } }) => void;
   onLoadStart: () => void;
   onLoadEnd: () => void;
-  startInLoadingState?: boolean;
-  renderLoading?: () => React.ReactElement;
+  onError: () => void;
+  onHttpError: (event: { nativeEvent: { statusCode: number } }) => void;
 };
 
-const NativeWebView =
-  Platform.OS === 'ios' || Platform.OS === 'android'
-    ? (require('react-native-webview').WebView as React.ComponentType<NativeWebViewProps>)
-    : null;
+const isWeb = Platform.OS === 'web';
 
-function openInBrowser(url: string): void {
-  if (Platform.OS === 'web') {
-    if (typeof window !== 'undefined') {
-      window.open(url, '_blank', 'noopener,noreferrer');
-    }
-    return;
-  }
+const NativeWebView = isWeb
+  ? null
+  : (require('react-native-webview').WebView as React.ComponentType<NativeWebViewProps>);
 
-  void Linking.openURL(url);
+const canShare = !isWeb || (typeof navigator !== 'undefined' && typeof navigator.share === 'function');
+
+type Problem = 'link' | 'connection' | 'removed' | null;
+
+function problemBeforeLoading(url: string): Problem {
+  if (!isValidArticleUrl(url)) return 'link';
+  return isWeb && !navigator.onLine ? 'connection' : null;
 }
 
 export function ArticleViewerScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
-  const { url, title } = route.params;
-  const articleUrl = normalizeArticleUrl(url);
-  const urlIsValid = isValidArticleUrl(articleUrl);
-  const [loading, setLoading] = useState(urlIsValid);
+  const { title } = route.params;
+  const url = normalizeArticleUrl(route.params.url);
+  const [problem, setProblem] = useState(() => problemBeforeLoading(url));
+  const [loading, setLoading] = useState(true);
   const [progress, setProgress] = useState(0);
-  const webRef = useRef<NativeWebViewRef>(null);
-  const iframeRef = useRef<{ contentWindow?: { location: { reload: () => void } } } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const webRef = useRef<{ reload: () => void }>(null);
 
-  const handleReload = () => {
-    if (Platform.OS === 'web') {
-      iframeRef.current?.contentWindow?.location.reload();
-      setLoading(true);
-      return;
-    }
-
-    webRef.current?.reload();
+  const reload = () => {
+    setProblem(problemBeforeLoading(url));
+    setLoading(true);
+    setProgress(0);
+    if (webRef.current) webRef.current.reload();
+    // A page from another site can't be reloaded from here, so load it again.
+    else setAttempt((n) => n + 1);
   };
 
-  const handleShare = () => {
-    void Share.share({ message: `${title}\n${articleUrl}` });
+  // On web this opens a new tab. Rejections mean no browser could be opened.
+  const openInBrowser = () => void Linking.openURL(url).catch(() => setProblem('link'));
+
+  // Rejects when the share sheet is closed, which needs no message.
+  const share = () => void Share.share({ message: `${title}\n${url}` }).catch(() => {});
+
+  const goBack = () => navigation.goBack();
+  const openLabel = isWeb ? 'Open in new tab' : 'Open in browser';
+
+  const messages = {
+    link: {
+      title: 'This article has no working link',
+      body: 'Go back and choose another article.',
+      action: { label: 'Back to articles', onPress: goBack },
+    },
+    connection: {
+      title: 'This article could not be loaded',
+      body: 'Check your connection, then try again.',
+      action: { label: 'Try again', onPress: reload },
+    },
+    removed: {
+      title: 'This page no longer exists',
+      body: 'The site has moved or deleted it. Go back and choose another article.',
+      action: { label: 'Back to articles', onPress: goBack },
+    },
   };
-
-  const toolbar = (
-    <View style={[styles.bar, { borderBottomColor: colors.border, backgroundColor: colors.surface }]}>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={() => navigation.goBack()} style={styles.iconBtn}>
-        <Ionicons name="close" size={24} color={colors.text} />
-      </TouchableOpacity>
-      <View style={styles.barActions}>
-        {urlIsValid ? (
-          <>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Reload" onPress={handleReload} style={styles.iconBtn}>
-              <Ionicons name="reload" size={20} color={colors.text} />
-            </TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Share" onPress={handleShare} style={styles.iconBtn}>
-              <Ionicons name="share-outline" size={20} color={colors.text} />
-            </TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open in browser" onPress={() => openInBrowser(articleUrl)} style={styles.iconBtn}>
-              <Ionicons name="open-outline" size={20} color={colors.text} />
-            </TouchableOpacity>
-          </>
-        ) : null}
-      </View>
-    </View>
-  );
-
-  if (!urlIsValid) {
-    return (
-      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top']}>
-        {toolbar}
-        <View style={styles.center}>
-          <Ionicons name="alert-circle-outline" size={40} color={colors.textMuted} />
-          <Text style={[styles.errorTitle, { color: colors.text }]}>Link unavailable</Text>
-          <Text style={[styles.errorBody, { color: colors.textSecondary }]}>
-            This article link is missing or invalid. Try another article or pull to refresh the list.
-          </Text>
-        </View>
-      </SafeAreaView>
-    );
-  }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top']}>
-      {toolbar}
+    <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
+      <View style={[styles.bar, { borderBottomColor: colors.border }]}>
+        <IconButton icon="close" label="Close" onPress={goBack} />
+        <Text style={[styles.title, { color: colors.text }]} numberOfLines={1} accessibilityRole="header">
+          {title}
+        </Text>
+        {problem !== 'link' && (
+          <>
+            <IconButton icon="refresh" label="Reload" onPress={reload} />
+            {canShare && <IconButton icon="share-outline" label="Share" onPress={share} />}
+            {!isWeb && <IconButton icon="open-outline" label={openLabel} onPress={openInBrowser} />}
+          </>
+        )}
+      </View>
 
-      {loading && (
-        <View style={[styles.progress, { backgroundColor: colors.surfaceSecondary }]}>
-          <View style={[styles.progressFill, { width: `${progress * 100}%`, backgroundColor: colors.primary }]} />
+      {problem ? (
+        <View style={styles.message}>
+          <EmptyState {...messages[problem]} />
         </View>
-      )}
-
-      {Platform.OS === 'web' ? (
-        createElement('iframe', {
-          ref: (element: { contentWindow?: { location: { reload: () => void } } } | null) => {
-            iframeRef.current = element;
-          },
-          src: articleUrl,
-          title,
-          style: { flex: 1, width: '100%', height: '100%', border: 'none' },
-          onLoad: () => {
-            setLoading(false);
-            setProgress(1);
-          },
-        })
       ) : NativeWebView ? (
-        <NativeWebView
-          ref={webRef}
-          source={{ uri: articleUrl }}
-          onLoadProgress={({ nativeEvent }) => setProgress(nativeEvent.progress)}
-          onLoadStart={() => setLoading(true)}
-          onLoadEnd={() => setLoading(false)}
-          startInLoadingState
-          renderLoading={() => (
-            <View style={styles.center}>
-              <ActivityIndicator size="large" color={colors.primary} />
-            </View>
-          )}
-        />
+        <>
+          {loading && <ProgressBar progress={progress} height={3} />}
+          <NativeWebView
+            key={attempt}
+            ref={webRef}
+            source={{ uri: url }}
+            onLoadProgress={({ nativeEvent }) => setProgress(nativeEvent.progress)}
+            onLoadStart={() => setLoading(true)}
+            onLoadEnd={() => setLoading(false)}
+            onError={() => setProblem('connection')}
+            onHttpError={({ nativeEvent }) => {
+              if (nativeEvent.statusCode === 404 || nativeEvent.statusCode === 410) setProblem('removed');
+            }}
+          />
+        </>
       ) : (
-        <View style={styles.center}>
-          <Text style={[styles.errorBody, { color: colors.textSecondary }]}>
-            Articles cannot be opened on this platform.
-          </Text>
-          <TouchableOpacity accessibilityRole="button" onPress={() => openInBrowser(articleUrl)} style={styles.iconBtn}>
-            <Text style={[styles.openLink, { color: colors.primary }]}>Open in browser</Text>
-          </TouchableOpacity>
-        </View>
+        <>
+          <View style={[styles.blankNote, { borderBottomColor: colors.border }]}>
+            <Text style={[styles.blankText, { color: colors.textSecondary }]}>
+              Blank page? Some sites only open in their own tab.
+            </Text>
+            <Button title={openLabel} variant="secondary" onPress={openInBrowser} />
+          </View>
+          <View style={styles.flex}>
+            <iframe
+              key={attempt}
+              src={url}
+              title={title}
+              onLoad={() => setLoading(false)}
+              // Pages that set no background expect the browser's white, even in dark mode.
+              style={{ flex: 1, width: '100%', border: 'none', backgroundColor: loading ? undefined : 'white' }}
+            />
+            {loading && (
+              <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
+                <ActivityIndicator size="large" color={colors.text} accessibilityLabel="Loading article" />
+              </View>
+            )}
+          </View>
+        </>
       )}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  flex: { flex: 1 },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: SPACE.sm,
+    borderBottomWidth: 1,
   },
-  barActions: { flexDirection: 'row' },
-  iconBtn: { padding: 8 },
-  progress: { height: 2, width: '100%' },
-  progressFill: { height: 2 },
-  center: {
-    flex: 1,
+  title: { flex: 1, fontSize: TYPE.body, fontWeight: '600' },
+  message: { width: '100%', maxWidth: 640, alignSelf: 'center', padding: SPACE.gutter },
+  blankNote: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 32,
-    gap: 12,
+    gap: SPACE.md,
+    paddingHorizontal: SPACE.gutter,
+    paddingVertical: SPACE.sm,
+    borderBottomWidth: 1,
   },
-  errorTitle: { fontSize: 18, fontWeight: '700', textAlign: 'center' },
-  errorBody: { fontSize: 15, lineHeight: 22, textAlign: 'center' },
-  openLink: { fontSize: 15, fontWeight: '600' },
+  blankText: { flex: 1, fontSize: TYPE.caption, lineHeight: 18 },
+  center: { alignItems: 'center', justifyContent: 'center' },
 });

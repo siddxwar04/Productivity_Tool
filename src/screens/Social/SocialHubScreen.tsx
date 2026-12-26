@@ -29,7 +29,7 @@ type Props = NativeStackScreenProps<SocialStackParamList, 'SocialHub'>;
 type SocialNav = CompositeNavigationProp<
   NativeStackNavigationProp<SocialStackParamList, 'SocialHub'>,
   CompositeNavigationProp<
-    BottomTabNavigationProp<MainTabParamList, 'Social'>,
+    BottomTabNavigationProp<MainTabParamList, 'Today'>,
     NativeStackNavigationProp<RootStackParamList>
   >
 >;
@@ -101,7 +101,7 @@ export function SocialHubScreen({ navigation: stackNav }: Props) {
 
   const handleNotifications = () => {
     setHasUnread(false);
-    navigation.navigate('Profile', { screen: 'Notifications' });
+    navigation.navigate('You', { screen: 'Notifications' });
   };
 
   const handleInvite = () => {

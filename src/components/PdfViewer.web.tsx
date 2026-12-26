@@ -1,26 +1,16 @@
-import React from 'react';
-import { View } from 'react-native';
-
-export type PdfViewerRef = never;
+import React, { useEffect } from 'react';
 
 interface Props {
   uri: string;
-  style?: object;
-  onLoadStart?: () => void;
-  onLoadEnd?: () => void;
-  webRef?: React.RefObject<PdfViewerRef | null>;
+  onLoad: () => void;
+  onError: () => void;
 }
 
-export function PdfViewer({ uri, style, onLoadEnd }: Props) {
-  return (
-    <View style={[{ flex: 1 }, style]}>
-      {/* @ts-ignore — iframe is valid HTML JSX on web */}
-      <iframe
-        src={uri}
-        onLoad={onLoadEnd}
-        style={{ width: '100%', height: '100%', border: 'none', display: 'block' }}
-        title="PDF Viewer"
-      />
-    </View>
-  );
+export function PdfViewer({ uri, onLoad, onError }: Props) {
+  // An iframe reports success even when the file behind it is gone.
+  useEffect(() => {
+    fetch(uri).catch(onError);
+  }, [uri]);
+
+  return <iframe src={uri} onLoad={onLoad} title="PDF" style={{ flex: 1, width: '100%', border: 'none' }} />;
 }

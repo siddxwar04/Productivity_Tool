@@ -83,8 +83,9 @@ export function formatRelativeDate(iso: string | null): string {
     return 'Never';
   }
 
-  const diffMs = Date.now() - new Date(iso).getTime();
-  const days = Math.floor(diffMs / 86400000);
+  // Calendar days: last night is yesterday, even if it was only 10 hours ago.
+  const midnight = (date: Date) => date.setHours(0, 0, 0, 0);
+  const days = Math.round((midnight(new Date()) - midnight(new Date(iso))) / 86_400_000);
   if (days <= 0) {
     return 'Today';
   }
@@ -92,7 +93,7 @@ export function formatRelativeDate(iso: string | null): string {
     return 'Yesterday';
   }
   if (days < 7) {
-    return `${days}d ago`;
+    return `${days} days ago`;
   }
   return new Date(iso).toLocaleDateString();
 }

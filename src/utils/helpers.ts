@@ -66,3 +66,19 @@ export function formatTimeDisplay(time: string): string {
   const h = hour % 12 || 12;
   return `${h}:${String(minute).padStart(2, '0')} ${period}`;
 }
+
+/** Short day name for something due: Late, Today, Tomorrow, a weekday, or a date. */
+export function formatDue(dueAt: string): string {
+  const due = new Date(dueAt);
+  if (due.getTime() < Date.now()) return 'Late';
+  const today = new Date();
+  const days = Math.round(
+    (new Date(due.getFullYear(), due.getMonth(), due.getDate()).getTime() -
+      new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) /
+      86_400_000,
+  );
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Tomorrow';
+  if (days < 7) return due.toLocaleDateString(undefined, { weekday: 'long' });
+  return due.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}

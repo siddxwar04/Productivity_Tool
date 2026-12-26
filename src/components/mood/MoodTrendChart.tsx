@@ -1,78 +1,37 @@
-import React, { memo } from 'react';
-import { View, StyleSheet } from 'react-native';
-import { Text } from '../ui/Text';
-import Svg, { Line, Rect } from 'react-native-svg';
+import React from 'react';
+import { StyleSheet, View } from 'react-native';
 import { useTheme } from '../../theme/ThemeContext';
+import { TYPE } from '../../theme/tokens';
 import { MoodDayTrend } from '../../stores/moodStore';
-import { MOOD_ACCENT_COLORS } from '../../utils/moodHelpers';
+import { MOOD_LABELS } from '../../utils/moodHelpers';
+import { Text } from '../ui/Text';
+import { MoodFace } from './MoodFace';
 
-interface MoodTrendChartProps {
-  days: MoodDayTrend[];
-}
+const FACE = 28;
+/** Height added per step from awful to great. */
+const STEP = 18;
 
-const CHART_HEIGHT = 100;
-const BAR_WIDTH = 28;
-const GAP = 8;
-
-function MoodTrendChartComponent({ days }: MoodTrendChartProps) {
+/** Each day's face sits higher the better the day was. Days without a check-in stay empty. */
+export function MoodTrendChart({ days }: { days: MoodDayTrend[] }) {
   const { colors } = useTheme();
-  const chartWidth = days.length * BAR_WIDTH + (days.length - 1) * GAP;
-  const maxMood = 5;
+  const summary = days.map((day) => `${day.label} ${day.mood ? MOOD_LABELS[day.mood] : 'no check-in'}`).join(', ');
 
   return (
-    <View>
-      <View style={[styles.chartWrap, { width: chartWidth, height: CHART_HEIGHT }]}>
-        <Svg width={chartWidth} height={CHART_HEIGHT}>
-          <Line
-            x1={0}
-            y1={CHART_HEIGHT - 8}
-            x2={chartWidth}
-            y2={CHART_HEIGHT - 8}
-            stroke={colors.border}
-            strokeWidth={1}
-          />
-          {days.map((day, i) => {
-            const x = i * (BAR_WIDTH + GAP);
-            if (day.mood === null) {
-              return (
-                <Rect
-                  key={day.date}
-                  x={x + 4}
-                  y={CHART_HEIGHT - 28}
-                  width={BAR_WIDTH - 8}
-                  height={20}
-                  rx={6}
-                  fill="transparent"
-                  stroke={colors.border}
-                  strokeWidth={1}
-                  strokeDasharray="4 3"
-                  opacity={0.5}
-                />
-              );
-            }
-            const barHeight = (day.mood / maxMood) * (CHART_HEIGHT - 24);
-            const y = CHART_HEIGHT - 8 - barHeight;
-            return (
-              <Rect
-                key={day.date}
-                x={x + 4}
-                y={y}
-                width={BAR_WIDTH - 8}
-                height={barHeight}
-                rx={6}
-                fill={MOOD_ACCENT_COLORS[day.mood]}
-                opacity={0.9}
-              />
-            );
-          })}
-        </Svg>
-      </View>
-      <View style={[styles.labels, { width: chartWidth }]}>
+    <View accessible accessibilityRole="image" accessibilityLabel={summary}>
+      <View style={[styles.chart, { borderBottomColor: colors.border }]}>
         {days.map((day) => (
-          <Text
-            key={day.date}
-            style={[styles.dayLabel, { color: colors.textMuted, width: BAR_WIDTH + GAP }]}
-          >
+          <View key={day.date} style={styles.day}>
+            {day.mood && (
+              <View style={{ marginBottom: (day.mood - 1) * STEP }}>
+                <MoodFace mood={day.mood} color={colors.text} size={FACE} />
+              </View>
+            )}
+          </View>
+        ))}
+      </View>
+      <View style={styles.labels}>
+        {days.map((day) => (
+          <Text key={day.date} style={[styles.label, { color: colors.textSecondary }]}>
             {day.label}
           </Text>
         ))}
@@ -81,20 +40,9 @@ function MoodTrendChartComponent({ days }: MoodTrendChartProps) {
   );
 }
 
-export const MoodTrendChart = memo(MoodTrendChartComponent);
-
 const styles = StyleSheet.create({
-  chartWrap: {
-    alignSelf: 'center',
-    marginBottom: 8,
-  },
-  labels: {
-    flexDirection: 'row',
-    alignSelf: 'center',
-  },
-  dayLabel: {
-    fontSize: 10,
-    textAlign: 'center',
-    fontWeight: '500',
-  },
+  chart: { flexDirection: 'row', height: FACE + STEP * 4 + 16, paddingVertical: 8, borderBottomWidth: 1 },
+  day: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
+  labels: { flexDirection: 'row', marginTop: 6 },
+  label: { flex: 1, fontSize: TYPE.caption, textAlign: 'center' },
 });

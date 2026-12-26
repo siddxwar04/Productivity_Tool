@@ -1,8 +1,8 @@
-﻿import { create } from 'zustand';
+import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Article, ArticleCategory } from '../types/article';
-import { FALLBACK_ARTICLES_AS_ARTICLES } from '../data/fallbackArticles';
+import { BUILT_IN_ARTICLES, isBuiltIn } from '../data/fallbackArticles';
 import { mergeArticles } from '../services/articleMergeService';
 import { fetchAllArticles } from '../services/rssService';
 
@@ -22,7 +22,7 @@ interface ArticleState {
 }
 
 function resolveArticles(remote: Article[]): Article[] {
-  return mergeArticles(remote, FALLBACK_ARTICLES_AS_ARTICLES);
+  return mergeArticles(remote, BUILT_IN_ARTICLES);
 }
 
 let inFlightFetch: Promise<void> | null = null;
@@ -30,14 +30,14 @@ let inFlightFetch: Promise<void> | null = null;
 export const useArticleStore = create<ArticleState>()(
   persist(
     (set, get) => ({
-      articles: FALLBACK_ARTICLES_AS_ARTICLES,
+      articles: BUILT_IN_ARTICLES,
       isLoading: false,
       error: null,
       lastFetched: null,
       selectedCategory: 'all',
 
       fetchArticles: async () => {
-        const { lastFetched, isLoading, articles } = get();
+        const { lastFetched, isLoading } = get();
         const now = Date.now();
 
         if (isLoading && inFlightFetch) {
@@ -57,23 +57,16 @@ export const useArticleStore = create<ArticleState>()(
         inFlightFetch = (async () => {
           try {
             const remote = await fetchAllArticles();
-            const merged = resolveArticles(remote);
+            if (remote.length === 0) throw new Error('No feed could be read');
             set({
-              articles: merged,
+              articles: resolveArticles(remote),
               isLoading: false,
               lastFetched: Date.now(),
               error: null,
             });
           } catch (e) {
-            const merged = resolveArticles([]);
-            set({
-              articles: merged.length > 0 ? merged : articles,
-              isLoading: false,
-              error:
-                merged.length === 0
-                  ? (e instanceof Error ? e.message : 'Failed to fetch')
-                  : null,
-            });
+            // Keeps what was downloaded earlier, so going offline loses nothing.
+            set({ isLoading: false, error: e instanceof Error ? e.message : 'Failed to fetch' });
           } finally {
             inFlightFetch = null;
           }
@@ -96,7 +89,7 @@ export const useArticleStore = create<ArticleState>()(
 
       resetArticles: () =>
         set({
-          articles: FALLBACK_ARTICLES_AS_ARTICLES,
+          articles: BUILT_IN_ARTICLES,
           isLoading: false,
           error: null,
           lastFetched: null,
@@ -110,7 +103,8 @@ export const useArticleStore = create<ArticleState>()(
         const stored = persisted as { articles?: Article[]; lastFetched?: number | null } | undefined;
         return {
           ...current,
-          articles: resolveArticles(stored?.articles ?? []),
+          // Built-in ones come from the app, so an update can fix their links.
+          articles: resolveArticles((stored?.articles ?? []).filter((a) => !isBuiltIn(a))),
           lastFetched: stored?.lastFetched ?? null,
         };
       },

@@ -16,19 +16,27 @@ export const LEVEL_TITLES = [
 ];
 
 export const MILESTONES: Milestone[] = [
-  { id: 'first_pomodoro', title: 'First Focus', description: 'Complete your first pomodoro', icon: '🍅', xpReward: 25 },
-  { id: 'week_streak', title: 'Week Warrior', description: '7-day study streak', icon: '🔥', xpReward: 100 },
-  { id: 'month_streak', title: 'Monthly Master', description: '30-day study streak', icon: '⚡', xpReward: 500 },
-  { id: 'ten_hours', title: '10 Hour Club', description: '10 total study hours', icon: '⏱️', xpReward: 50 },
-  { id: 'fifty_hours', title: '50 Hour Hero', description: '50 total study hours', icon: '🏆', xpReward: 200 },
-  { id: 'first_habit', title: 'Habit Starter', description: 'Complete a habit 7 days in a row', icon: '✅', xpReward: 75 },
-  { id: 'gpa_goal', title: 'GPA Goal', description: 'Set your target GPA', icon: '🎯', xpReward: 30 },
-  { id: 'night_owl', title: 'Night Owl', description: 'Study after 10 PM', icon: '🦉', xpReward: 40 },
-  { id: 'early_bird', title: 'Early Bird', description: 'Study before 7 AM', icon: '🌅', xpReward: 40 },
-  { id: 'flashcard_pro', title: 'Flashcard Pro', description: 'Review 100 flashcards', icon: '🃏', xpReward: 80 },
-  { id: 'social_butterfly', title: 'Team Player', description: 'Join a study group', icon: '👥', xpReward: 60 },
-  { id: 'level_five', title: 'Level 5', description: 'Reach level 5', icon: '⭐', xpReward: 150 },
+  { id: 'first_pomodoro', title: 'First focus', description: 'Finish your first focus session', xpReward: 25 },
+  { id: 'week_streak', title: 'A full week', description: 'Focus 7 days in a row', xpReward: 100 },
+  { id: 'month_streak', title: 'A full month', description: 'Focus 30 days in a row', xpReward: 500 },
+  { id: 'ten_hours', title: '10 hours', description: 'Focus for 10 hours in total', xpReward: 50 },
+  { id: 'fifty_hours', title: '50 hours', description: 'Focus for 50 hours in total', xpReward: 200 },
+  { id: 'first_habit', title: 'Habit formed', description: 'Keep one habit going for 7 days', xpReward: 75 },
+  { id: 'gpa_goal', title: 'Target set', description: 'Set a target CGPA', xpReward: 30 },
+  { id: 'night_owl', title: 'Night owl', description: 'Focus after 10 PM', xpReward: 40 },
+  { id: 'early_bird', title: 'Early bird', description: 'Finish a session before 7 AM', xpReward: 40 },
+  { id: 'flashcard_pro', title: '100 cards', description: 'Review 100 flashcards', xpReward: 80 },
+  { id: 'social_butterfly', title: 'Team player', description: 'Join a study group', xpReward: 60 },
+  { id: 'level_five', title: 'Level 5', description: 'Reach level 5', xpReward: 150 },
 ];
+
+/** No longer offered: groups aren't available, and late nights shouldn't be rewarded. */
+const RETIRED = ['social_butterfly', 'night_owl'];
+
+/** Retired milestones still show for people who earned them. */
+export function visibleMilestones(unlockedIds: string[]): Milestone[] {
+  return MILESTONES.filter((m) => !RETIRED.includes(m.id) || unlockedIds.includes(m.id));
+}
 
 export const SUBJECT_COLORS = [
   '#6366F1', '#14B8A6', '#F59E0B', '#EF4444',

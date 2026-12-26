@@ -21,16 +21,10 @@ export type StudyStackParamList = {
   ResourceViewer: { title: string; type: 'pdf' | 'image'; localUri: string };
 };
 
-export type GoalsStackParamList = {
-  GoalsHub: undefined;
+export type ProgressStackParamList = {
+  ProgressMain: undefined;
   Habits: undefined;
-  Streaks: undefined;
   Milestones: undefined;
-  Analytics: undefined;
-};
-
-export type WellnessStackParamList = {
-  WellnessHub: undefined;
   Mood: undefined;
   Sleep: undefined;
   Breaks: undefined;
@@ -48,8 +42,10 @@ export type SocialStackParamList = {
 
 export type ProfileStackParamList = {
   ProfileMain: undefined;
+  Details: undefined;
+  FocusSettings: undefined;
   Notifications: undefined;
-  Settings: undefined;
+  Data: undefined;
 };
 
 export type RootStackParamList = {
@@ -59,10 +55,8 @@ export type RootStackParamList = {
 };
 
 export type MainTabParamList = {
-  Home: undefined;
+  Today: undefined;
   Study: NavigatorScreenParams<StudyStackParamList>;
-  Goals: NavigatorScreenParams<GoalsStackParamList>;
-  Wellness: NavigatorScreenParams<WellnessStackParamList>;
-  Social: NavigatorScreenParams<SocialStackParamList>;
-  Profile: NavigatorScreenParams<ProfileStackParamList>;
+  Progress: NavigatorScreenParams<ProgressStackParamList>;
+  You: NavigatorScreenParams<ProfileStackParamList>;
 };

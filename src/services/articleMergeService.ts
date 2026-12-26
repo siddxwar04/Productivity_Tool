@@ -31,7 +31,7 @@ export function ensureUniqueArticleIds(articles: Article[]): Article[] {
   });
 }
 
-/** Merge remote RSS articles with local fallbacks. Remote wins on duplicates. */
+/** Downloaded articles first, then the built-in ones. Downloaded wins on duplicates. */
 export function mergeArticles(remote: Article[], fallback: Article[]): Article[] {
   const seen = new Set<string>();
   const merged: Article[] = [];
@@ -50,9 +50,5 @@ export function mergeArticles(remote: Article[], fallback: Article[]): Article[]
     merged.push(article);
   }
 
-  return ensureUniqueArticleIds(
-    merged.sort(
-      (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime(),
-    ),
-  );
+  return ensureUniqueArticleIds(merged);
 }

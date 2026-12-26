@@ -1,24 +1,13 @@
-import React, { useEffect, useRef } from 'react';
-import {
-  View,
-  StyleSheet,
-  TouchableOpacity,
-  Animated,
-  Easing,
-  ScrollView,
-  Pressable,
-} from 'react-native';
-import { Text } from './Text';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import React from 'react';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useTheme } from '../../theme/ThemeContext';
-import {
-  Exam,
-  EXAM_TYPE_LABELS,
-  URGENCY_CONFIG,
-  getDaysLeft,
-  getUrgency,
-} from '../../types/exam';
-import { FONTS, LABEL } from '../../utils/typography';
+import { SPACE, TYPE } from '../../theme/tokens';
+import { Exam, EXAM_TYPE_LABELS, getDaysLeft } from '../../types/exam';
+import { dateKey } from '../../utils/dates';
+import { HEADING, SECTION_HEADING } from '../../utils/typography';
+import { IconButton } from './IconButton';
+import { ListRow } from './ListRow';
+import { Text } from './Text';
 
 interface ExamCountdownCardProps {
   exam: Exam;
@@ -28,17 +17,37 @@ interface ExamCountdownCardProps {
   onOtherExamPress?: (exam: Exam) => void;
 }
 
-function formatExamDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-  });
+// Saved exams can lack any field, so nothing below trusts the type.
+
+function hasDate(exam: Exam): boolean {
+  return !Number.isNaN(new Date(exam.date).getTime());
 }
 
-function countdownLabel(daysLeft: number): { main: string; sub: string | null } {
-  if (daysLeft === 0) return { main: 'TODAY', sub: null };
-  if (daysLeft === 1) return { main: 'TOMORROW', sub: null };
-  return { main: String(daysLeft), sub: 'days left' };
+function isPast(exam: Exam): boolean {
+  return hasDate(exam) && dateKey(new Date(exam.date)) < dateKey();
+}
+
+function countdown(exam: Exam): { main: string; unit?: string } {
+  if (!hasDate(exam)) return { main: 'No date' };
+  if (isPast(exam)) return { main: 'Past' };
+  const days = getDaysLeft(exam.date);
+  if (days === 0) return { main: 'Today' };
+  if (days === 1) return { main: 'Tomorrow' };
+  return { main: String(days), unit: 'days' };
+}
+
+function formatExamDate(exam: Exam): string {
+  if (!hasDate(exam)) return '';
+  return new Date(exam.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+function details(exam: Exam): string {
+  return [EXAM_TYPE_LABELS[exam.type], exam.subject?.trim(), formatExamDate(exam)].filter(Boolean).join(', ');
+}
+
+function ExamDot({ exam }: { exam: Exam }) {
+  const { colors } = useTheme();
+  return <View style={[styles.dot, { backgroundColor: exam.color || colors.border }]} />;
 }
 
 export function ExamCountdownCard({
@@ -49,306 +58,60 @@ export function ExamCountdownCard({
   onOtherExamPress,
 }: ExamCountdownCardProps) {
   const { colors } = useTheme();
-  const daysLeft = getDaysLeft(exam.date);
-  const urgency = getUrgency(daysLeft);
-  const config = URGENCY_CONFIG[urgency];
-  const progress = Math.min(1, Math.max(0, 1 - daysLeft / 60));
-  const countdown = countdownLabel(daysLeft);
-
-  const cardOpacity = useRef(new Animated.Value(0)).current;
-  const cardTranslateY = useRef(new Animated.Value(16)).current;
-  const pressScale = useRef(new Animated.Value(1)).current;
-  const progressAnim = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    Animated.parallel([
-      Animated.timing(cardOpacity, {
-        toValue: 1,
-        duration: 400,
-        easing: Easing.out(Easing.ease),
-        useNativeDriver: true,
-      }),
-      Animated.timing(cardTranslateY, {
-        toValue: 0,
-        duration: 400,
-        easing: Easing.out(Easing.ease),
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, [cardOpacity, cardTranslateY]);
-
-  useEffect(() => {
-    Animated.timing(progressAnim, {
-      toValue: progress,
-      duration: 800,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    }).start();
-  }, [progress, progressAnim]);
-
-  const handlePressIn = () => {
-    Animated.spring(pressScale, {
-      toValue: 0.98,
-      useNativeDriver: true,
-      friction: 8,
-    }).start();
-  };
-
-  const handlePressOut = () => {
-    Animated.spring(pressScale, {
-      toValue: 1,
-      useNativeDriver: true,
-      friction: 8,
-    }).start();
-  };
-
-  const progressWidth = progressAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['0%', '100%'],
-  });
+  const { main, unit } = countdown(exam);
+  const title = exam.title || 'Untitled exam';
+  const others = [...otherExams].sort((a, b) => Number(isPast(a)) - Number(isPast(b)));
 
   return (
     <View>
-      <Pressable
-        onPress={onPress}
-        onLongPress={onEdit}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-      >
-        <Animated.View
-          style={[
-            styles.card,
-            {
-              backgroundColor: config.bgColor,
-              borderColor: `${config.color}4D`,
-              opacity: cardOpacity,
-              transform: [{ translateY: cardTranslateY }, { scale: pressScale }],
-            },
-          ]}
+      <View style={[styles.next, { borderBottomColor: colors.border }]}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={[title, unit ? `${main} days left` : main, details(exam)].filter(Boolean).join(', ')}
+          onPress={onPress}
+          activeOpacity={0.6}
+          style={styles.body}
         >
-          <View style={[styles.accentBar, { backgroundColor: config.color }]} />
-
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel="Edit exam"
-            style={styles.menuBtn}
-            onPress={onEdit}
-            hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}
-          >
-            <Ionicons name="ellipsis-horizontal" size={18} color={colors.textSecondary} />
-          </TouchableOpacity>
-
-          <View style={styles.row}>
-            <View style={styles.left}>
-              <View style={[styles.typeBadge, { backgroundColor: `${config.color}26` }]}>
-                <Text style={[styles.typeBadgeText, { color: config.color }]}>
-                  {EXAM_TYPE_LABELS[exam.type]}
-                </Text>
-              </View>
-              <Text style={[styles.title, { color: colors.text }]} numberOfLines={2}>
-                {exam.title}
-              </Text>
-              {exam.subject.trim().length > 0 && (
-                <Text style={[styles.subject, { color: colors.textSecondary }]} numberOfLines={1}>
-                  {exam.subject}
-                </Text>
-              )}
-              <Text style={[styles.encouragement, { color: config.color }]}>
-                {config.encouragement}
-              </Text>
-            </View>
-
-            <View style={styles.countdownWrap}>
-              <Text
-                style={[
-                  styles.countdownNumber,
-                  {
-                    color: config.color,
-                    fontSize: countdown.sub ? 48 : 28,
-                    lineHeight: countdown.sub ? 52 : 32,
-                  },
-                ]}
-              >
-                {countdown.main}
-              </Text>
-              {countdown.sub && (
-                <Text style={[styles.countdownSub, { color: colors.textSecondary }]}>
-                  {countdown.sub}
-                </Text>
-              )}
-            </View>
+          <View style={styles.countdown}>
+            <Text style={[styles.number, { color: colors.text }]}>{main}</Text>
+            {unit && <Text style={[styles.unit, { color: colors.textSecondary }]}>{unit} left</Text>}
           </View>
-
-          <View style={[styles.divider, { backgroundColor: `${config.color}33` }]} />
-
-          <View style={[styles.progressTrack, { backgroundColor: `${config.color}26` }]}>
-            <Animated.View
-              style={[
-                styles.progressFill,
-                {
-                  backgroundColor: config.color,
-                  width: progressWidth,
-                },
-              ]}
-            />
-          </View>
-
-          <View style={styles.footerRow}>
-            <Text style={[styles.footerText, { color: colors.textSecondary }]}>
-              {config.label}
-            </Text>
-            <Text style={[styles.footerText, { color: colors.textSecondary }]}>
-              {formatExamDate(exam.date)}
+          <View style={styles.titleRow}>
+            <ExamDot exam={exam} />
+            <Text style={[styles.title, { color: colors.text }]} numberOfLines={2}>
+              {title}
             </Text>
           </View>
-        </Animated.View>
-      </Pressable>
+          <Text style={[styles.details, { color: colors.textSecondary }]}>{details(exam)}</Text>
+        </TouchableOpacity>
+        <IconButton icon="create-outline" label={`Edit ${title}`} onPress={onEdit} />
+      </View>
 
-      {otherExams.length > 0 && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.pillScroll}
-          contentContainerStyle={styles.pillContent}
-        >
-          {otherExams.map((other) => {
-            const otherDays = getDaysLeft(other.date);
-            const emoji = other.type === 'quiz' ? '📝' : '📚';
-            return (
-              <TouchableOpacity
-                accessibilityRole="button"
-                key={other.id}
-                style={[styles.pill, { borderColor: `${other.color}55`, backgroundColor: `${other.color}18` }]}
-                onPress={() => onOtherExamPress?.(other)}
-                activeOpacity={0.8}
-              >
-                <Text style={[styles.pillText, { color: colors.text }]}>
-                  {emoji} {EXAM_TYPE_LABELS[other.type]} · {otherDays} days
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-      )}
+      {others.map((other) => {
+        const left = countdown(other);
+        return (
+          <ListRow
+            key={other.id}
+            leading={<ExamDot exam={other} />}
+            title={other.title || 'Untitled exam'}
+            subtitle={details(other)}
+            value={left.unit ? `${left.main} ${left.unit}` : left.main}
+            onPress={onOtherExamPress && (() => onOtherExamPress(other))}
+          />
+        );
+      })}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 20,
-    marginBottom: 12,
-    overflow: 'hidden',
-  },
-  accentBar: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: 4,
-    borderTopLeftRadius: 20,
-    borderBottomLeftRadius: 20,
-  },
-  menuBtn: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
-    zIndex: 2,
-    padding: 4,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  left: {
-    flex: 1,
-    paddingRight: 4,
-  },
-  typeBadge: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-  },
-  typeBadgeText: {
-    fontSize: 10,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-    ...LABEL,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: '700',
-    fontFamily: FONTS.headingBold,
-    letterSpacing: -0.3,
-    marginTop: 6,
-  },
-  subject: {
-    fontSize: 13,
-    marginTop: 2,
-  },
-  encouragement: {
-    fontSize: 12,
-    fontStyle: 'italic',
-    marginTop: 8,
-  },
-  countdownWrap: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minWidth: 72,
-  },
-  countdownNumber: {
-    fontWeight: '800',
-    fontFamily: FONTS.headingBold,
-    letterSpacing: -2,
-    textAlign: 'center',
-  },
-  countdownSub: {
-    fontSize: 11,
-    textAlign: 'center',
-    marginTop: 2,
-  },
-  divider: {
-    height: 0.5,
-    marginVertical: 12,
-  },
-  progressTrack: {
-    height: 4,
-    borderRadius: 2,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: 4,
-    borderRadius: 2,
-  },
-  footerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 8,
-  },
-  footerText: {
-    fontSize: 11,
-  },
-  pillScroll: {
-    marginBottom: 8,
-  },
-  pillContent: {
-    gap: 8,
-    paddingRight: 4,
-  },
-  pill: {
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  pillText: {
-    fontSize: 12,
-    fontWeight: '600',
-    ...LABEL,
-  },
+  next: { flexDirection: 'row', alignItems: 'flex-start', paddingBottom: SPACE.lg, borderBottomWidth: 1 },
+  body: { flex: 1 },
+  countdown: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: SPACE.sm },
+  number: { fontSize: TYPE.display, lineHeight: 60, letterSpacing: -1.2, ...HEADING },
+  unit: { fontSize: TYPE.lead },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, marginTop: SPACE.xs },
+  title: { flexShrink: 1, fontSize: TYPE.lead, lineHeight: 23, ...SECTION_HEADING },
+  details: { fontSize: TYPE.caption, lineHeight: 18, marginTop: SPACE.xs },
+  dot: { width: 10, height: 10, borderRadius: 5 },
 });

@@ -1,124 +1,95 @@
-import React, { useEffect, useMemo, useRef } from 'react';
-import { View, TouchableOpacity, StyleSheet, Animated } from 'react-native';
-import { Text } from '../../components/ui/Text';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { LinearGradient } from 'expo-linear-gradient';
+import React, { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useTheme } from '../../theme/ThemeContext';
-import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
+import { Text } from '../../components/ui/Text';
+import { Button } from '../../components/ui/Button';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { ListRow } from '../../components/ui/ListRow';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
+import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
+import { clockLabel } from '../../components/planner/plannerTime';
+import { StudyStackParamList } from '../../navigation/types';
+import { blockStartMinutes, formatDuration } from '../../services/planner/plannerUtils';
 import { generateSmartSchedule } from '../../services/smartScheduleService';
 import { usePlannerStore } from '../../stores/plannerStore';
-import { SUBJECT_COLORS } from '../../constants/milestones';
-import { StudyStackParamList } from '../../navigation/types';
+import { useTheme } from '../../theme/ThemeContext';
+import { SPACE, TYPE } from '../../theme/tokens';
+import { Alert } from '../../utils/alert';
 
 type Props = NativeStackScreenProps<StudyStackParamList, 'SmartSchedule'>;
 
 export function SmartScheduleScreen({ navigation }: Props) {
-  const { colors, accentGradient } = useTheme();
-  const suggestions = useMemo(() => generateSmartSchedule(), []);
+  const { colors } = useTheme();
+  const [plan, setPlan] = useState(() => generateSmartSchedule());
   const addBlock = usePlannerStore((s) => s.addBlock);
-  const today = new Date().getDay();
-  const listAnim = useRef(new Animated.Value(0)).current;
 
-  useEffect(() => {
-    Animated.timing(listAnim, { toValue: 1, duration: 500, useNativeDriver: true }).start();
-  }, [listAnim]);
+  const { suggestions, outOfTime } = plan;
+  const count = suggestions.length;
+  const weekday = new Date().toLocaleDateString(undefined, { weekday: 'long' });
 
-  const applyAll = () => {
-    suggestions.forEach((s, i) => {
-      addBlock({
-        title: s.title,
-        dayOfWeek: today,
-        startHour: s.startHour,
-        startMinute: 0,
-        durationMinutes: s.durationMinutes,
-        color: SUBJECT_COLORS[i % SUBJECT_COLORS.length],
-      });
-    });
-    navigation.navigate('Planner');
+  // Replaced, not pushed, so going back doesn't offer blocks that are already added.
+  const openPlanner = () => navigation.replace('Planner');
+
+  const addAll = () => {
+    const current = generateSmartSchedule();
+    if (JSON.stringify(current) !== JSON.stringify(plan)) {
+      setPlan(current);
+      Alert.alert('The plan has changed', 'Some of these times have passed. Check the new plan, then add it.');
+      return;
+    }
+    suggestions.forEach((s) => addBlock(s.block));
+    openPlanner();
   };
+
+  if (count === 0) {
+    return (
+      <ScreenWrapper>
+        <ScreenHeader title="Suggested plan" onBack={() => navigation.goBack()} />
+        <EmptyState
+          title={outOfTime ? 'No free time left today' : 'Today is already planned'}
+          body={
+            outOfTime
+              ? 'The rest of today is over or already in your planner. Come back tomorrow, or move a block to make room.'
+              : 'Your planner covers your next deadlines and your daily goal.'
+          }
+          action={{ label: 'Open planner', onPress: openPlanner }}
+        />
+      </ScreenWrapper>
+    );
+  }
 
   return (
     <ScreenWrapper>
-      <ScreenHeader title="Smart schedule" onBack={() => navigation.goBack()} />
+      <ScreenHeader
+        title="Suggested plan"
+        subtitle="Your next deadlines first, then review, in the time you have free today."
+        onBack={() => navigation.goBack()}
+      />
 
-      <View style={[styles.aiChip, { backgroundColor: `${colors.primary}15` }]}>
-        <Ionicons name="list-outline" size={14} color={colors.primary} />
-        <Text style={[styles.aiText, { color: colors.primary }]}>
-          Next deadlines first, then review time
+      {suggestions.map(({ id, reason, block }) => (
+        <ListRow
+          key={id}
+          title={block.title}
+          subtitle={`${formatDuration(block.durationMinutes)}. ${reason}`}
+          leading={
+            <Text style={[styles.time, { color: colors.textSecondary }]}>{clockLabel(blockStartMinutes(block))}</Text>
+          }
+        />
+      ))}
+
+      <View style={styles.footer}>
+        <Text style={[styles.note, { color: colors.textSecondary }]}>
+          {outOfTime ? 'Not everything fits in today. ' : ''}
+          {`Nothing is saved yet. Adding puts ${count === 1 ? 'this block' : 'these blocks'} on ${weekday} in your weekly planner, where you can move or delete ${count === 1 ? 'it' : 'them'}.`}
         </Text>
+        <Button title={`Add ${count === 1 ? '1 block' : `${count} blocks`} to ${weekday}`} onPress={addAll} />
       </View>
-
-      <Animated.View style={{ opacity: listAnim }}>
-        {suggestions.map((s, i) => (
-          <View
-            key={s.id}
-            style={[styles.block, { backgroundColor: colors.surface, borderColor: colors.border }]}
-          >
-            <View style={[styles.accent, { backgroundColor: SUBJECT_COLORS[i % SUBJECT_COLORS.length] }]} />
-            <View style={styles.blockBody}>
-              <View style={styles.timeRow}>
-                <Ionicons name="time-outline" size={13} color={colors.primary} />
-                <Text style={[styles.time, { color: colors.primary }]}>
-                  {s.startHour}:00 · {s.durationMinutes} min
-                </Text>
-              </View>
-              <Text style={[styles.blockTitle, { color: colors.text }]}>{s.title}</Text>
-              <Text style={[styles.reason, { color: colors.textSecondary }]}>{s.reason}</Text>
-            </View>
-          </View>
-        ))}
-      </Animated.View>
-
-      <TouchableOpacity accessibilityRole="button" onPress={applyAll} activeOpacity={0.85} style={styles.applyWrap}>
-        <LinearGradient
-          colors={accentGradient}
-          style={styles.applyBtn}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-        >
-          <Ionicons name="calendar-outline" size={20} color="#FFF" />
-          <Text style={styles.applyText}>Apply to today's planner</Text>
-        </LinearGradient>
-      </TouchableOpacity>
     </ScreenWrapper>
   );
 }
 
 const styles = StyleSheet.create({
-  aiChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    alignSelf: 'flex-start',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 20,
-    marginBottom: 20,
-  },
-  aiText: { fontSize: 13, fontWeight: '600' },
-  block: {
-    flexDirection: 'row',
-    borderRadius: 14,
-    borderWidth: 1,
-    marginBottom: 12,
-    overflow: 'hidden',
-  },
-  accent: { width: 4 },
-  blockBody: { flex: 1, padding: 14 },
-  timeRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 4 },
-  time: { fontSize: 12, fontWeight: '700' },
-  blockTitle: { fontSize: 16, fontWeight: '700', marginBottom: 4 },
-  reason: { fontSize: 13, lineHeight: 18 },
-  applyWrap: { marginTop: 8 },
-  applyBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    borderRadius: 14,
-    paddingVertical: 16,
-  },
-  applyText: { color: '#FFF', fontSize: 16, fontWeight: '700' },
+  time: { width: 68, fontSize: TYPE.caption },
+  footer: { marginTop: SPACE.xl, gap: SPACE.lg },
+  note: { fontSize: TYPE.body, lineHeight: 21 },
 });

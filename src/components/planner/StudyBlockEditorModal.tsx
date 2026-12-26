@@ -1,298 +1,233 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, View, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
-import { Text, TextInput } from '../ui/Text';
+import { Modal, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { Text } from '../ui/Text';
+import { Button } from '../ui/Button';
+import { Choices } from '../ui/Choices';
+import { Field } from '../ui/Field';
+import { IconButton } from '../ui/IconButton';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { colorName } from '../../utils/colorName';
-import { Alert } from '../../utils/alert';
+import { SECTION_HEADING } from '../../utils/typography';
 import { PlannerBlock } from '../../types';
 import { useTheme } from '../../theme/ThemeContext';
-import { Button } from '../ui/Button';
+import { RADIUS, SPACE, TYPE } from '../../theme/tokens';
 import { SUBJECT_COLORS } from '../../constants/milestones';
-import {
-  PLANNER_DAY_INDICES,
-  PLANNER_DAY_LABELS,
-  PlannerBlockInput,
-  PlannerPriority,
-} from '../../types/planner';
-import { formatDuration } from '../../services/planner/plannerUtils';
-import * as Haptics from 'expo-haptics';
+import { PlannerBlockInput, PlannerPriority } from '../../types/planner';
+import { blockStartMinutes, findConflicts, getSubjectLabel, isBlockDone, minutesToTime } from '../../services/planner/plannerUtils';
+import { DayPicker } from './DayPicker';
+import { blockTimeRange, clockLabel, parseClock } from './plannerTime';
 
 interface StudyBlockEditorModalProps {
   visible: boolean;
-  initial?: PlannerBlock | null;
+  initial: PlannerBlock | null;
   defaultDay: number;
+  blocks: PlannerBlock[];
   onClose: () => void;
   onSave: (input: PlannerBlockInput) => boolean;
-  onDelete?: () => void;
-  onDuplicate?: () => void;
+  onDelete: () => void;
+  onDuplicate: () => void;
+  onToggleComplete: () => void;
 }
 
-const PRIORITIES: PlannerPriority[] = ['low', 'medium', 'high'];
+const PRIORITIES: { value: PlannerPriority; label: string }[] = [
+  { value: 'low', label: 'Low' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'high', label: 'High' },
+];
 
 export function StudyBlockEditorModal({
   visible,
   initial,
   defaultDay,
+  blocks,
   onClose,
   onSave,
   onDelete,
   onDuplicate,
+  onToggleComplete,
 }: StudyBlockEditorModalProps) {
   const { colors } = useTheme();
+  const reducedMotion = useReducedMotion();
   const [subject, setSubject] = useState('');
   const [description, setDescription] = useState('');
   const [dayOfWeek, setDayOfWeek] = useState(defaultDay);
-  const [startHour, setStartHour] = useState('9');
-  const [startMinute, setStartMinute] = useState('0');
-  const [durationMinutes, setDurationMinutes] = useState('60');
+  const [startText, setStartText] = useState('');
+  const [lengthText, setLengthText] = useState('');
   const [priority, setPriority] = useState<PlannerPriority>('medium');
   const [color, setColor] = useState(SUBJECT_COLORS[0]);
+  const [tried, setTried] = useState(false);
 
   useEffect(() => {
-    if (!visible) {
-      return;
-    }
-    if (initial) {
-      setSubject(initial.subject ?? initial.title);
-      setDescription(initial.description ?? '');
-      setDayOfWeek(initial.dayOfWeek);
-      setStartHour(String(initial.startHour));
-      setStartMinute(String(initial.startMinute));
-      setDurationMinutes(String(initial.durationMinutes));
-      setPriority(initial.priority ?? 'medium');
-      setColor(initial.color);
-    } else {
-      setSubject('');
-      setDescription('');
-      setDayOfWeek(defaultDay);
-      setStartHour('9');
-      setStartMinute('0');
-      setDurationMinutes('60');
-      setPriority('medium');
-      setColor(SUBJECT_COLORS[0]);
-    }
+    if (!visible) return;
+    setSubject(initial ? getSubjectLabel(initial) : '');
+    setDescription(initial?.description ?? '');
+    setDayOfWeek(initial?.dayOfWeek ?? defaultDay);
+    setStartText(clockLabel(initial ? blockStartMinutes(initial) : 9 * 60));
+    setLengthText(String(initial?.durationMinutes ?? 60));
+    setPriority(initial?.priority ?? 'medium');
+    setColor(initial?.color ?? SUBJECT_COLORS[0]);
+    setTried(false);
   }, [visible, initial, defaultDay]);
 
+  const start = parseClock(startText);
+  const length = Number(lengthText);
+  const lengthOk = Number.isInteger(length) && length > 0 && length <= 24 * 60;
+  const time =
+    start !== null && lengthOk
+      ? { startHour: minutesToTime(start).hour, startMinute: minutesToTime(start).minute, durationMinutes: length }
+      : null;
+  const conflict = time ? findConflicts(blocks, { id: initial?.id ?? '', dayOfWeek, ...time })[0] : undefined;
+
   const handleSave = () => {
-    if (!subject.trim()) {
-      Alert.alert('Missing subject', 'Enter a subject for this study block.');
-      return;
-    }
-
-    const hour = Number(startHour);
-    const minute = Number(startMinute);
-    const duration = Number(durationMinutes);
-
-    if (Number.isNaN(hour) || Number.isNaN(minute) || Number.isNaN(duration) || duration <= 0) {
-      Alert.alert('Invalid time', 'Check your start time and duration.');
-      return;
-    }
-
-    const ok = onSave({
-      title: subject.trim(),
-      subject: subject.trim(),
+    setTried(true);
+    const name = subject.trim();
+    if (!name || !time || conflict) return;
+    const saved = onSave({
+      title: name,
+      subject: name,
       description: description.trim(),
       dayOfWeek,
-      startHour: hour,
-      startMinute: minute,
-      durationMinutes: duration,
+      ...time,
       color,
       priority,
     });
-
-    if (!ok) {
-      Alert.alert('Schedule conflict', 'This block overlaps another session. Adjust the time or day.');
-      return;
-    }
-
+    if (!saved) return;
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     onClose();
   };
 
-  const durationValue = Number(durationMinutes);
-  const endPreview = !Number.isNaN(durationValue)
-    ? formatDuration(durationValue)
-    : '—';
+  const label = (text: string) => <Text style={[styles.label, { color: colors.text }]}>{text}</Text>;
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <Modal visible={visible} animationType={reducedMotion ? 'none' : 'slide'} transparent onRequestClose={onClose}>
       <View style={[styles.overlay, { backgroundColor: colors.overlay }]}>
         <View style={[styles.sheet, { backgroundColor: colors.background }]}>
-          <Text style={[styles.title, { color: colors.text }]}>
-            {initial ? 'Edit study block' : 'Add study block'}
-          </Text>
+          <View style={styles.head}>
+            <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
+              {initial ? 'Edit study block' : 'Add study block'}
+            </Text>
+            <IconButton icon="close" label="Close without saving" onPress={onClose} />
+          </View>
 
-          <ScrollView showsVerticalScrollIndicator={false}>
-            <Field label="Subject" colors={colors}>
-              <TextInput
-                value={subject}
-                onChangeText={setSubject}
-                placeholder="e.g. Calculus"
-                placeholderTextColor={colors.textMuted}
-                style={[styles.input, { color: colors.text, backgroundColor: colors.surfaceSecondary }]}
-              />
-            </Field>
+          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.form}>
+            <Field
+              label="Subject"
+              value={subject}
+              onChangeText={setSubject}
+              placeholder="For example, Calculus"
+              error={tried && !subject.trim() ? 'Enter a subject for this block.' : undefined}
+            />
 
-            <Field label="Description" colors={colors}>
-              <TextInput
-                value={description}
-                onChangeText={setDescription}
-                placeholder="What will you cover?"
-                placeholderTextColor={colors.textMuted}
-                multiline
-                style={[styles.input, styles.multiline, { color: colors.text, backgroundColor: colors.surfaceSecondary }]}
-              />
-            </Field>
-
-            <Field label="Day" colors={colors}>
-              <View style={styles.chipRow}>
-                {PLANNER_DAY_INDICES.map((day, index) => (
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    key={day}
-                    onPress={() => setDayOfWeek(day)}
-                    style={[
-                      styles.chip,
-                      {
-                        backgroundColor: dayOfWeek === day ? colors.primary : colors.surfaceSecondary,
-                      },
-                    ]}
-                  >
-                    <Text style={{ color: dayOfWeek === day ? '#FFF' : colors.text, fontWeight: '700', fontSize: 11 }}>
-                      {PLANNER_DAY_LABELS[index]}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            </Field>
-
-            <View style={styles.row}>
-              <View style={styles.half}>
-                <Field label="Start hour" colors={colors}>
-                  <TextInput
-                    value={startHour}
-                    onChangeText={setStartHour}
-                    keyboardType="number-pad"
-                    style={[styles.input, { color: colors.text, backgroundColor: colors.surfaceSecondary }]}
-                  />
-                </Field>
-              </View>
-              <View style={styles.half}>
-                <Field label="Start minute" colors={colors}>
-                  <TextInput
-                    value={startMinute}
-                    onChangeText={setStartMinute}
-                    keyboardType="number-pad"
-                    style={[styles.input, { color: colors.text, backgroundColor: colors.surfaceSecondary }]}
-                  />
-                </Field>
-              </View>
+            {label('Day')}
+            <View style={styles.group}>
+              <DayPicker value={dayOfWeek} onChange={setDayOfWeek} />
             </View>
 
-            <Field label={`Duration (${endPreview})`} colors={colors}>
-              <TextInput
-                value={durationMinutes}
-                onChangeText={setDurationMinutes}
-                keyboardType="number-pad"
-                style={[styles.input, { color: colors.text, backgroundColor: colors.surfaceSecondary }]}
-              />
-            </Field>
-
-            <Field label="Priority" colors={colors}>
-              <View style={styles.chipRow}>
-                {PRIORITIES.map((item) => (
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    key={item}
-                    onPress={() => setPriority(item)}
-                    style={[
-                      styles.chip,
-                      { backgroundColor: priority === item ? colors.primary : colors.surfaceSecondary },
-                    ]}
-                  >
-                    <Text style={{ color: priority === item ? '#FFF' : colors.text, fontWeight: '700', textTransform: 'capitalize' }}>
-                      {item}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
+            <View style={styles.times}>
+              <View style={styles.half}>
+                <Field
+                  label="Starts at"
+                  value={startText}
+                  onChangeText={setStartText}
+                  onBlur={() => start !== null && setStartText(clockLabel(start))}
+                  autoCorrect={false}
+                  error={start === null ? 'Enter a time like 2:30 PM.' : undefined}
+                />
               </View>
-            </Field>
-
-            <Field label="Color category" colors={colors}>
-              <View style={styles.colorRow}>
-                {SUBJECT_COLORS.map((item) => (
-                  <TouchableOpacity
-                    accessibilityRole="radio"
-                    accessibilityLabel={colorName(item)}
-                    aria-checked={color === item}
-                    key={item}
-                    onPress={() => setColor(item)}
-                    style={[
-                      styles.colorSwatch,
-                      {
-                        backgroundColor: item,
-                        borderColor: color === item ? colors.text : 'transparent',
-                        borderWidth: color === item ? 2 : 0,
-                      },
-                    ]}
-                  />
-                ))}
+              <View style={styles.half}>
+                <Field
+                  label="Length in minutes"
+                  value={lengthText}
+                  onChangeText={setLengthText}
+                  keyboardType="number-pad"
+                  error={lengthOk ? undefined : 'Enter a number like 60.'}
+                />
               </View>
-            </Field>
+            </View>
+            {time && (
+              <Text
+                aria-live="polite"
+                style={[styles.range, { color: conflict ? colors.error : colors.textSecondary }]}
+              >
+                {conflict
+                  ? `Overlaps ${getSubjectLabel(conflict)}, ${blockTimeRange(conflict)}. Change the day, start or length.`
+                  : blockTimeRange(time)}
+              </Text>
+            )}
+
+            {label('Priority')}
+            <View style={styles.group}>
+              <Choices label="Priority" options={PRIORITIES} value={priority} onChange={setPriority} />
+            </View>
+
+            {label('Colour')}
+            <View accessibilityRole="radiogroup" accessibilityLabel="Colour" style={styles.colors}>
+              {SUBJECT_COLORS.map((item) => (
+                <TouchableOpacity
+                  accessibilityRole="radio"
+                  accessibilityLabel={colorName(item)}
+                  aria-checked={color === item}
+                  key={item}
+                  onPress={() => setColor(item)}
+                  style={[styles.swatch, { borderColor: color === item ? colors.primary : 'transparent' }]}
+                >
+                  <View style={[styles.swatchDot, { backgroundColor: item }]} />
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <Field
+              label="Notes (optional)"
+              value={description}
+              onChangeText={setDescription}
+              placeholder="What will you cover?"
+              multiline
+            />
           </ScrollView>
 
-          <View style={styles.actions}>
-            {initial && onDuplicate ? (
-              <Button title="Duplicate" onPress={onDuplicate} variant="secondary" style={styles.flex} />
-            ) : null}
-            {initial && onDelete ? (
-              <Button title="Delete" onPress={onDelete} variant="ghost" style={styles.flex} />
-            ) : null}
-            <Button title="Cancel" onPress={onClose} variant="ghost" style={styles.flex} />
-            <Button title="Save" onPress={handleSave} style={styles.flex} />
-          </View>
+          <Button title={initial ? 'Save changes' : 'Add study block'} onPress={handleSave} />
+          {initial && (
+            <View style={styles.actions}>
+              <Button
+                title={isBlockDone(initial) ? 'Mark not done' : 'Mark done'}
+                variant="secondary"
+                onPress={onToggleComplete}
+                style={styles.action}
+              />
+              <Button title="Duplicate" variant="secondary" onPress={onDuplicate} style={styles.action} />
+              <Button title="Delete" variant="ghost" onPress={onDelete} style={styles.action} />
+            </View>
+          )}
         </View>
       </View>
     </Modal>
   );
 }
 
-function Field({
-  label,
-  colors,
-  children,
-}: {
-  label: string;
-  colors: { textSecondary: string };
-  children: React.ReactNode;
-}) {
-  return (
-    <View style={styles.field}>
-      <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text>
-      {children}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 20,
-    maxHeight: '90%',
-    gap: 12,
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
+    maxHeight: '92%',
+    borderTopLeftRadius: RADIUS.card,
+    borderTopRightRadius: RADIUS.card,
+    padding: SPACE.gutter,
+    paddingTop: SPACE.md,
   },
-  title: { fontSize: 20, fontWeight: '800' },
-  field: { marginBottom: 12 },
-  label: { fontSize: 12, fontWeight: '700', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.4 },
-  input: { borderRadius: 10, padding: 12, fontSize: 15 },
-  multiline: { minHeight: 72, textAlignVertical: 'top' },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
-  row: { flexDirection: 'row', gap: 10 },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginRight: -13 },
+  title: { fontSize: TYPE.title, ...SECTION_HEADING },
+  form: { flexShrink: 1, marginTop: SPACE.sm, marginBottom: SPACE.md },
+  label: { fontSize: TYPE.body, fontWeight: '600', marginBottom: SPACE.sm },
+  group: { marginBottom: SPACE.lg },
+  times: { flexDirection: 'row', gap: SPACE.md },
   half: { flex: 1 },
-  colorRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  colorSwatch: { width: 28, height: 28, borderRadius: 14 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
-  flex: { flex: 1, minWidth: 100 },
+  range: { fontSize: TYPE.caption, lineHeight: 18, marginTop: -SPACE.sm, marginBottom: SPACE.lg },
+  colors: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: SPACE.lg },
+  swatch: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  swatchDot: { width: 28, height: 28, borderRadius: 14 },
+  actions: { flexDirection: 'row', gap: SPACE.sm, marginTop: SPACE.sm },
+  action: { flex: 1, paddingHorizontal: SPACE.xs },
 });
