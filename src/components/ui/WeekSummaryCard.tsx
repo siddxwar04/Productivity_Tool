@@ -14,6 +14,8 @@ export function WeekSummaryCard() {
   const today = dateKey();
   const week = useMemo(() => summarizeWeek(history, today), [history, today]);
 
+  const hasHistory = Object.values(history).some((minutes) => minutes > 0);
+
   const change = week.minutes - week.previousMinutes;
   const comparison =
     week.previousMinutes === 0
@@ -30,7 +32,11 @@ export function WeekSummaryCard() {
       <Text style={[styles.title, { color: colors.text }]}>Your last 7 days</Text>
       {week.minutes === 0 ? (
         <Text style={[styles.line, { color: colors.textSecondary }]}>
-          No focus time yet. Your summary appears after your first session.
+          {week.previousMinutes > 0
+            ? `No focus time in the last 7 days. You did ${formatStudyTime(week.previousMinutes)} in the 7 days before.`
+            : hasHistory
+              ? 'No focus time in the last 7 days.'
+              : 'No focus time yet. Your summary appears after your first session.'}
         </Text>
       ) : (
         <>

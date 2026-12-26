@@ -6,6 +6,7 @@ import { useProfileLoadStore } from './profileLoadStore';
 import { getXpForLevel, getXpToNextLevel } from '../constants/milestones';
 
 const PROFILE_KEY = 'nexara-user-profile';
+export const PROFILE_BACKUP_KEY = `${PROFILE_KEY}-backup`;
 
 const defaultGoals: UserGoals = {
   targetGpa: 8.0,
@@ -76,6 +77,8 @@ function withDefaults(persisted: unknown): PersistedProfile {
   return {
     ...initialProfile,
     ...saved,
+    // Named even when missing, so a photo removed in another tab doesn't linger here.
+    avatarUri: saved.avatarUri,
     subjects: Array.isArray(saved.subjects) ? saved.subjects : [],
     goals: { ...defaultGoals, ...saved.goals },
   };
@@ -176,10 +179,19 @@ export async function retryProfileLoad(): Promise<void> {
   await useUserProfileStore.persist.rehydrate();
 }
 
-/** For a profile that can never be read: sets it aside, then starts with a new one. */
+/**
+ * For a profile that can't be read: sets it aside, then starts with a new one.
+ * Rejects without deleting anything if a copy can't be made.
+ */
 export async function recoverWithBackup(): Promise<void> {
-  const raw = await AsyncStorage.getItem(PROFILE_KEY).catch(() => null);
-  if (raw !== null) await AsyncStorage.setItem(`${PROFILE_KEY}-backup`, raw);
+  await retryProfileLoad();
+  if (useUserProfileStore.persist.hasHydrated()) return; // Readable after all.
+  const raw = await AsyncStorage.getItem(PROFILE_KEY);
+  if (raw !== null) await AsyncStorage.setItem(PROFILE_BACKUP_KEY, raw);
+  await deleteSavedProfile();
+}
+
+export async function deleteSavedProfile(): Promise<void> {
   await AsyncStorage.removeItem(PROFILE_KEY);
   await retryProfileLoad();
 }

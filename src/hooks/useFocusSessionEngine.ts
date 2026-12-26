@@ -1,19 +1,20 @@
 import { useEffect } from 'react';
 import { AppState, Platform, Vibration } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { useFocusSessionStore } from '../stores/focusSessionStore';
+import { areTotalsLoaded, retryLoadingTotals, useFocusSessionStore } from '../stores/focusSessionStore';
 import { useAnalyticsStore } from '../stores/analyticsStore';
 import { useRewardsStore } from '../stores/rewardsStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useUserProfileStore } from '../stores/userProfileStore';
 import { useNotificationSettingsStore } from '../stores/notificationSettingsStore';
-import { announcePhaseEnd } from '../services/focus/focusAlerts';
+import { ALERT_GRACE_MS, announcePhaseEnd } from '../services/focus/focusAlerts';
 import { PomodoroPhase } from '../types';
 import { whenHydrated } from '../utils/hydration';
 
 const SESSION_KEY = 'nexara-focus-session';
 /** Browsers can stop timers while the computer sleeps, so the clock is re-checked this often. */
 const MAX_WAIT_MS = 5000;
+const LOAD_WAIT_MS = 4000;
 
 /** On web, another tab may already have finished or cancelled this session. */
 function handledInAnotherTab(endsAt: number): boolean {
@@ -43,7 +44,7 @@ export function useFocusSessionEngine(): void {
     let ready = false;
     let timeout: ReturnType<typeof setTimeout> | undefined;
 
-    const arm = () => {
+    const arm = (minWait = 0) => {
       clearTimeout(timeout);
       const { status, endsAt } = useFocusSessionStore.getState().timer;
       if (!ready || status !== 'running' || endsAt === null) return;
@@ -54,10 +55,20 @@ export function useFocusSessionEngine(): void {
             return;
           }
           const ended = useFocusSessionStore.getState().settle();
-          if (ended) signalPhaseEnd(ended);
-          else arm();
+          if (ended) {
+            // Later than this, the system has already shown its own alert.
+            if (Date.now() - endsAt < ALERT_GRACE_MS) signalPhaseEnd(ended);
+          } else if (Date.now() >= endsAt) {
+            // The saved totals couldn't be read, so the session can't be counted yet.
+            arm(MAX_WAIT_MS);
+            void retryLoadingTotals().then(() => {
+              if (!stopped && areTotalsLoaded()) arm();
+            });
+          } else {
+            arm();
+          }
         },
-        Math.min(MAX_WAIT_MS, Math.max(0, endsAt - Date.now())),
+        Math.min(MAX_WAIT_MS, Math.max(minWait, endsAt - Date.now())),
       );
     };
 
@@ -68,15 +79,22 @@ export function useFocusSessionEngine(): void {
       if (ready && state === 'active') arm();
     });
 
-    // Crediting a session before the totals have loaded would lose the credit.
-    void whenHydrated([
+    // Usually instant. If something can't be read, carry on: `settle` won't count a session
+    // until the totals are loaded, and settings have safe defaults.
+    const loaded = whenHydrated([
       useFocusSessionStore,
       useAnalyticsStore,
       useRewardsStore,
       useSettingsStore,
       useUserProfileStore,
       useNotificationSettingsStore,
-    ]).then(() => {
+    ]);
+    let loadTimeout: ReturnType<typeof setTimeout> | undefined;
+    const waitedLongEnough = new Promise<void>((resolve) => {
+      loadTimeout = setTimeout(resolve, LOAD_WAIT_MS);
+    });
+    void Promise.race([loaded, waitedLongEnough]).then(() => {
+      clearTimeout(loadTimeout);
       if (stopped) return;
       ready = true;
       arm();
@@ -85,6 +103,7 @@ export function useFocusSessionEngine(): void {
     return () => {
       stopped = true;
       clearTimeout(timeout);
+      clearTimeout(loadTimeout);
       unsubscribe();
       appState.remove();
     };

@@ -10,7 +10,9 @@ export function useKeyboardShortcuts(shortcuts: Record<string, () => void>, enab
 
   useEffect(() => {
     if (Platform.OS !== 'web' || !enabled) return undefined;
-    const onKeyDown = (event: KeyboardEvent) => {
+    const onKey = (event: KeyboardEvent) => {
+      // Dialogs close on Escape's keyup, so acting on its keydown would open and close one.
+      if ((event.key === 'Escape') !== (event.type === 'keyup')) return;
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
       const action = latest.current[event.key];
       const target = event.target as HTMLElement | null;
@@ -20,7 +22,11 @@ export function useKeyboardShortcuts(shortcuts: Record<string, () => void>, enab
       event.preventDefault();
       action();
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('keyup', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', onKey);
+    };
   }, [enabled]);
 }

@@ -21,7 +21,7 @@ import {
 } from '../../services/focus/focusTimer';
 import { useAnalyticsStore } from '../../stores/analyticsStore';
 import { useFocusLockStore } from '../../stores/focusLockStore';
-import { useFocusSessionStore } from '../../stores/focusSessionStore';
+import { areTotalsLoaded, useFocusSessionStore } from '../../stores/focusSessionStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useTheme } from '../../theme/ThemeContext';
 import { PomodoroPhase } from '../../types';
@@ -84,7 +84,8 @@ export function PomodoroScreen({ navigation }: Props) {
   const requestExit = useFocusLockStore((s) => s.requestExit);
   const showExitModal = useFocusLockStore((s) => s.showExitModal);
   const isFocused = useIsFocused();
-  const locked = isFocused && isWork && running;
+  const locked = isFocused && isWork && running && leftMs > 0;
+  const waitingToCount = running && leftMs === 0 && !areTotalsLoaded();
   const afterExit = useRef<(() => void) | null>(null);
 
   const endSession = useCallback(() => {
@@ -145,7 +146,9 @@ export function PomodoroScreen({ navigation }: Props) {
     setSettings({ ...settings, workMinutes });
   };
 
-  const endLabel = running
+  const endLabel = waitingToCount
+    ? "Can't load your totals. Retrying…"
+    : running
     ? `Ends at ${formatTime(timer.endsAt as number)}`
     : idle
       ? `Would end at ${formatTime(Date.now() + durationMs)}`

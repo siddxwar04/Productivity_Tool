@@ -2,9 +2,28 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button } from '../components/ui/Button';
 import { Text } from '../components/ui/Text';
-import { recoverWithBackup, retryProfileLoad } from '../stores/userProfileStore';
+import { deleteSavedProfile, recoverWithBackup, retryProfileLoad } from '../stores/userProfileStore';
 import { useTheme } from '../theme/ThemeContext';
 import { Alert } from '../utils/alert';
+
+function reportFailure(): void {
+  Alert.alert('That did not work', 'Nothing was changed. Restart the app and try again.');
+}
+
+function offerDelete(): void {
+  Alert.alert(
+    'No copy could be made',
+    'Nothing was changed. Restart the app and try again first. If that never works, you can delete the saved profile for good.',
+    [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete and set up again',
+        style: 'destructive',
+        onPress: () => void deleteSavedProfile().catch(reportFailure),
+      },
+    ],
+  );
+}
 
 export function LoadErrorScreen() {
   const { colors } = useTheme();
@@ -12,7 +31,7 @@ export function LoadErrorScreen() {
   const confirmStartOver = () =>
     Alert.alert('Set up your profile again?', 'A copy of the unreadable profile will be kept on this device.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Set up again', style: 'destructive', onPress: () => void recoverWithBackup() },
+      { text: 'Set up again', style: 'destructive', onPress: () => void recoverWithBackup().catch(offerDelete) },
     ]);
 
   return (

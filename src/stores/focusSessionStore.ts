@@ -13,7 +13,10 @@ import {
 } from '../services/focus/focusTimer';
 import { cancelFocusEndAlert, scheduleFocusEndAlert } from '../services/focus/focusAlerts';
 import { onPomodoroComplete } from '../services/rewardsService';
+import { useAnalyticsStore } from './analyticsStore';
+import { useRewardsStore } from './rewardsStore';
 import { useSettingsStore } from './settingsStore';
+import { useUserProfileStore } from './userProfileStore';
 import { dateKey } from '../utils/dates';
 
 interface FocusSessionState {
@@ -25,8 +28,20 @@ interface FocusSessionState {
   pause: () => void;
   reset: () => void;
   selectPhase: (phase: PomodoroPhase) => void;
-  /** Finishes the phase if its end time has passed. Returns the phase that ended. */
+  /** Finishes the phase if its time is up and it can be counted. Returns the phase that ended. */
   settle: (now?: number) => PomodoroPhase | null;
+}
+
+/** Everything a finished session adds to. Writing before these load would erase the saved totals. */
+const TOTALS = [useAnalyticsStore, useRewardsStore, useUserProfileStore];
+
+export function areTotalsLoaded(): boolean {
+  return TOTALS.every((store) => store.persist.hasHydrated());
+}
+
+export async function retryLoadingTotals(): Promise<void> {
+  const unloaded = TOTALS.filter((store) => !store.persist.hasHydrated());
+  await Promise.all(unloaded.map((store) => store.persist.rehydrate()));
 }
 
 export const useFocusSessionStore = create<FocusSessionState>()(
@@ -47,7 +62,7 @@ export const useFocusSessionStore = create<FocusSessionState>()(
 
       pause: () => {
         // It may have run out a moment ago; that is a finished session, not a paused one.
-        if (get().settle()) return;
+        if (get().settle() || isFinished(get().timer, Date.now())) return;
         set((s) => ({ timer: pauseTimer(s.timer, Date.now()) }));
         void cancelFocusEndAlert();
       },
@@ -61,6 +76,7 @@ export const useFocusSessionStore = create<FocusSessionState>()(
 
       selectPhase: (phase) => {
         get().settle();
+        if (isFinished(get().timer, Date.now())) return;
         set({ timer: idleTimer(phase) });
         void cancelFocusEndAlert();
       },
@@ -73,6 +89,9 @@ export const useFocusSessionStore = create<FocusSessionState>()(
           set({ timer: idleTimer('work') });
           return timer.phase;
         }
+
+        // Stays finished but uncounted until the totals can be read.
+        if (!areTotalsLoaded()) return null;
 
         const endedAt = timer.endsAt as number;
         const day = dateKey(endedAt);

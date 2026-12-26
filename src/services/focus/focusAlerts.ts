@@ -4,10 +4,12 @@ import { useNotificationSettingsStore } from '../../stores/notificationSettingsS
 import { NOTIFICATION_CHANNELS, NOTIFICATION_IDS } from '../notifications/notificationTypes';
 import { isNotificationSupported, notifyNow } from '../notifications/support';
 import { createSerialQueue } from '../../utils/serialQueue';
+import { withTimeout } from '../../utils/withTimeout';
 import { PomodoroPhase } from '../../types';
 import { FocusTimer } from './focusTimer';
 
 const enqueue = createSerialQueue();
+const TIMEOUT_MS = 5000;
 
 /** Gives the open app time to announce the end itself and cancel this copy. */
 export const ALERT_GRACE_MS = 1500;
@@ -33,17 +35,25 @@ export function scheduleFocusEndAlert(timer: FocusTimer): Promise<void> {
 
   return enqueue(async () => {
     try {
-      const { status } = await Notifications.getPermissionsAsync();
+      const { status } = await withTimeout(
+        Notifications.getPermissionsAsync(),
+        TIMEOUT_MS,
+        'getPermissionsAsync',
+      );
       if (status !== 'granted') return;
-      await Notifications.scheduleNotificationAsync({
-        identifier: NOTIFICATION_IDS.FOCUS_END,
-        content: { ...message, sound: true },
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.DATE,
-          date: endsAt + ALERT_GRACE_MS,
-          channelId: Platform.OS === 'android' ? NOTIFICATION_CHANNELS.REMINDERS : undefined,
-        },
-      });
+      await withTimeout(
+        Notifications.scheduleNotificationAsync({
+          identifier: NOTIFICATION_IDS.FOCUS_END,
+          content: { ...message, sound: true },
+          trigger: {
+            type: Notifications.SchedulableTriggerInputTypes.DATE,
+            date: endsAt + ALERT_GRACE_MS,
+            channelId: Platform.OS === 'android' ? NOTIFICATION_CHANNELS.REMINDERS : undefined,
+          },
+        }),
+        TIMEOUT_MS,
+        'scheduleNotificationAsync',
+      );
     } catch (error) {
       console.error('[focusAlerts] could not schedule the end alert:', error);
     }
@@ -54,7 +64,11 @@ export function cancelFocusEndAlert(): Promise<void> {
   if (!isNotificationSupported()) return Promise.resolve();
   return enqueue(async () => {
     try {
-      await Notifications.cancelScheduledNotificationAsync(NOTIFICATION_IDS.FOCUS_END);
+      await withTimeout(
+        Notifications.cancelScheduledNotificationAsync(NOTIFICATION_IDS.FOCUS_END),
+        TIMEOUT_MS,
+        'cancelScheduledNotificationAsync',
+      );
     } catch (error) {
       console.error('[focusAlerts] could not cancel the end alert:', error);
     }

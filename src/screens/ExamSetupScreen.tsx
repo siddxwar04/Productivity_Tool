@@ -9,6 +9,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { Text, TextInput } from '../components/ui/Text';
+import { colorName } from '../utils/colorName';
 import { Alert } from '../utils/alert';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -108,7 +109,13 @@ function ColorDot({
   }, [selected, scale]);
 
   return (
-    <TouchableOpacity accessibilityRole="button" onPress={onPress} activeOpacity={0.8}>
+    <TouchableOpacity
+      accessibilityRole="radio"
+      accessibilityLabel={colorName(color)}
+      aria-checked={selected}
+      onPress={onPress}
+      activeOpacity={0.8}
+    >
       <Animated.View
         style={[
           styles.colorOuter,

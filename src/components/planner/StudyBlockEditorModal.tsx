@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, View, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { Text, TextInput } from '../ui/Text';
+import { colorName } from '../../utils/colorName';
 import { Alert } from '../../utils/alert';
 import { PlannerBlock } from '../../types';
 import { useTheme } from '../../theme/ThemeContext';
@@ -220,8 +221,9 @@ export function StudyBlockEditorModal({
               <View style={styles.colorRow}>
                 {SUBJECT_COLORS.map((item) => (
                   <TouchableOpacity
-                    accessibilityRole="button"
-                    accessibilityLabel={`Colour ${item}`}
+                    accessibilityRole="radio"
+                    accessibilityLabel={colorName(item)}
+                    aria-checked={color === item}
                     key={item}
                     onPress={() => setColor(item)}
                     style={[

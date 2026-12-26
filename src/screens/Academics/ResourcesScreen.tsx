@@ -513,7 +513,7 @@ function ResourceCard({
             <Text style={styles.resourceDate}>{item.date}</Text>
           </View>
         </View>
-        <TouchableOpacity accessibilityRole="button" style={styles.moreBtn} onPress={onDelete}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Delete ${item.name}`} style={styles.moreBtn} onPress={onDelete}>
           <Text style={styles.moreBtnText}>···</Text>
         </TouchableOpacity>
       </TouchableOpacity>

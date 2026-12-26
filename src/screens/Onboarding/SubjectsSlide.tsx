@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import { Text, TextInput } from '../../components/ui/Text';
+import { colorName } from '../../utils/colorName';
 import { Subject } from '../../types';
 import { SUBJECT_COLORS } from '../../constants/milestones';
 import { generateId } from '../../utils/helpers';
@@ -56,8 +57,9 @@ export function SubjectsSlide({ subjects, maxSubjects, onSubjectsChange, onConti
             <View style={styles.colors}>
               {SUBJECT_COLORS.map((c) => (
                 <TouchableOpacity
-                  accessibilityRole="button"
-                  accessibilityLabel={`Colour ${c}`}
+                  accessibilityRole="radio"
+                  accessibilityLabel={colorName(c)}
+                  aria-checked={subject.color === c}
                   key={c}
                   onPress={() => updateSubject(subject.id, { color: c })}
                   style={[

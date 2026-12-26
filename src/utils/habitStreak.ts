@@ -6,8 +6,10 @@ export function toggleHabit(habit: Habit, today: string): Habit {
   const yesterday = shiftDateKey(today, -1);
 
   if (habit.completedToday >= habit.targetPerDay) {
+    // After travelling west the last completed day can be ahead of today; it isn't today's to undo.
+    if ((habit.lastCompletedDate ?? '') > today) return { ...habit, completedToday: 0 };
     // Undoing today gives back exactly the day it added.
-    const streak = (habit.lastCompletedDate ?? '') >= today ? Math.max(0, habit.streak - 1) : habit.streak;
+    const streak = habit.lastCompletedDate === today ? Math.max(0, habit.streak - 1) : habit.streak;
     return {
       ...habit,
       completedToday: 0,

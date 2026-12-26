@@ -1,6 +1,8 @@
 ﻿import AsyncStorage from '@react-native-async-storage/async-storage';
+import { cancelFocusEndAlert } from './focus/focusAlerts';
+import { idleTimer } from './focus/focusTimer';
 import { saveTextFile } from './saveTextFile';
-import { useUserProfileStore } from '../stores/userProfileStore';
+import { PROFILE_BACKUP_KEY, useUserProfileStore } from '../stores/userProfileStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useNotificationSettingsStore } from '../stores/notificationSettingsStore';
 import { useHabitsStore } from '../stores/habitsStore';
@@ -21,7 +23,7 @@ import { usePeersStore } from '../stores/peersStore';
 import { useArticleStore } from '../stores/articleStore';
 
 const STORAGE_KEYS = [
-  'nexara-user-profile', 'nexara-settings', 'nexara-notifications',
+  'nexara-user-profile', PROFILE_BACKUP_KEY, 'nexara-settings', 'nexara-notifications',
   'nexara-habits', 'nexara-deadlines', 'nexara-streak', 'nexara-exams', 'nexara-focus-session', 'nexara-analytics',
   'nexara-rewards', 'nexara-notes', 'nexara-flashcards', 'nexara-grades',
   'nexara-planner', 'nexara-mood', 'nexara-sleep', 'nexara-resources',
@@ -55,8 +57,12 @@ export async function exportAllData(): Promise<void> {
 }
 
 export async function clearAllData(): Promise<void> {
-  useFocusSessionStore.getState().reset();
-  useFocusSessionStore.setState({ completedToday: 0, completedDate: '' });
+  useFocusSessionStore.setState({
+    timer: idleTimer('work'),
+    completedToday: 0,
+    completedDate: '',
+  });
+  await cancelFocusEndAlert();
   await useExamStore.getState().resetExams();
   await Promise.all(STORAGE_KEYS.map((key) => AsyncStorage.removeItem(key)));
   useUserProfileStore.getState().resetProfile();

@@ -139,7 +139,7 @@ export function ProfileScreen({ navigation }: Props) {
       </View>
 
       <View style={styles.profileHeader}>
-        <TouchableOpacity accessibilityRole="button" onPress={pickAvatar}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Change profile photo" onPress={pickAvatar}>
           {avatarUri ? (
             <Image source={{ uri: avatarUri }} style={styles.avatar} />
           ) : (

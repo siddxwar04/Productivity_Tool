@@ -5,6 +5,7 @@ import { useDeadlinesStore } from '../../stores/deadlinesStore';
 import { NOTIFICATION_CHANNELS, NOTIFICATION_IDS } from './notificationTypes';
 import { parseTimeString } from '../../utils/helpers';
 import { createSerialQueue } from '../../utils/serialQueue';
+import { withTimeout } from '../../utils/withTimeout';
 import { isNotificationSupported } from './support';
 
 const enqueue = createSerialQueue();
@@ -32,28 +33,6 @@ Notifications.setNotificationHandler({
     shouldShowList: true,
   }),
 });
-
-async function withTimeout<T>(
-  promise: Promise<T>,
-  ms: number,
-  operation: string,
-): Promise<T> {
-  let timeoutId: ReturnType<typeof setTimeout> | undefined;
-
-  const timeoutPromise = new Promise<never>((_, reject) => {
-    timeoutId = setTimeout(() => {
-      reject(new Error(`${operation} timed out after ${ms}ms`));
-    }, ms);
-  });
-
-  try {
-    return await Promise.race([promise, timeoutPromise]);
-  } finally {
-    if (timeoutId !== undefined) {
-      clearTimeout(timeoutId);
-    }
-  }
-}
 
 export { isNotificationSupported };
 
